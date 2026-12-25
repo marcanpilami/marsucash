@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Never commit real accounting data
+*.gnucash
+*.gnucash.*
+*.LCK
+!tests/fixtures/demo.gnucash

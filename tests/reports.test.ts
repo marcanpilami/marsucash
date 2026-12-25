@@ -1,0 +1,95 @@
+/** Expected amounts were worked out by hand from scripts/make-fixture.ts, not copied from the output. */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { lastPeriods, periodOf } from '../src/core/dates.ts';
+import { toNumber } from '../src/core/fraction.ts';
+import { Ledger } from '../src/core/ledger.ts';
+import { computeExpenses } from '../src/reports/expenses/compute.ts';
+import { computeOverview } from '../src/reports/overview/compute.ts';
+import { computeTreasury } from '../src/reports/treasury/compute.ts';
+import { classifyAccounts, computeValuation } from '../src/reports/valuation/compute.ts';
+import { account, book, demoLedger, transaction } from './helpers.ts';
+
+const AS_OF = '2026-12-14';
+let ledger: Ledger;
+beforeAll(async () => { ledger = await demoLedger(); });
+
+const day = (d: string) => [{ key: d, start: d, end: d }];
+const numbers = (list: readonly { n: bigint; d: bigint }[]) => list.map((f) => toNumber(f));
+
+describe('treasury', () => {
+  it.each([
+    ['2025-01-31', 4600 + 10000 + 1000 * 1.2],
+    ['2025-12-31', 22200 + 10000 + 860 * 1.2],
+    ['2026-11-30', 39850 + 10000 + 860 * 1.15],
+  ])('on %s is %d', (d, expected) => {
+    expect(numbers(computeTreasury(ledger, day(d)).totals)).toEqual([expected]);
+  });
+  it('only contains bank accounts', () => {
+    expect(computeTreasury(ledger, day(AS_OF)).series.map((s) => s.account.name))
+      .toEqual(['Compte courant', 'Livret A', 'Compte Londres']);
+  });
+});
+
+describe('valuation', () => {
+  it('adds up every category', () => {
+    const v = computeValuation(ledger, day('2026-11-30'));
+    expect(numbers(v.categories.investments.totals)).toEqual([10 * 180 + 100 * 0.8 * 1.15 + 495]);
+    expect(numbers(v.categories.otherAssets.totals)).toEqual([200000]);
+    expect(numbers(v.categories.property.totals)).toEqual([20 * 210]);
+    expect(numbers(v.categories.liabilities.totals)).toEqual([-136200]);
+    expect(numbers(v.net)).toEqual([121226]);
+  });
+  it('puts portfolio cash with the shares, and real estate on its own', () => {
+    const names = Object.fromEntries([...classifyAccounts(ledger.book.accounts)].map(([c, list]) => [c, list.map((a) => a.name)]));
+    expect(names).toEqual({
+      bank: ['Compte courant', 'Livret A', 'Compte Londres'],
+      investments: ['PEA & titres', 'Espèces PEA', 'Airbus', 'Vodafone'],
+      property: ['SCPI Horizon'],
+      otherAssets: ['Actifs', 'Appartement'],
+      liabilities: ['Dettes', 'Emprunt immobilier'],
+    });
+  });
+  it('changes with the price, from the month it was set', () => {
+    const v = computeValuation(ledger, lastPeriods('2025-11-30', 'month', 2));
+    const airbus = v.categories.investments.series.find((s) => s.account.name === 'Airbus')!;
+    expect(numbers(airbus.values)).toEqual([1500, 1800]);
+  });
+  it('reports holdings without a price instead of hiding them', () => {
+    const other = new Ledger(book([account('gift', 'STOCK', 'GIFT')], [transaction('2026-01-01', 'EUR', ['gift', '0/1', '5/1'])]));
+    const { investments } = computeValuation(other, day('2026-01-31')).categories;
+    expect(investments.missing.map((m) => m.account.name)).toEqual(['gift']);
+  });
+});
+
+describe('overview', () => {
+  it('gives the change over each month', () => {
+    const o = computeOverview(ledger, AS_OF, 2);
+    expect(o.months.map((m) => m.key)).toEqual(['2026-11', '2026-12']);
+    expect(numbers(o.changes)).toEqual([2250, 2700]);
+  });
+});
+
+describe('expenses', () => {
+  const summary = (start: string, granularity: 'month' | 'year', end?: string) => {
+    const p = periodOf(start, granularity);
+    const e = computeExpenses(ledger, end ? { ...p, end } : p);
+    return [...e.groups.map((g) => [g.account.name, toNumber(g.total)]), ['total', toNumber(e.total)]];
+  };
+  it('deducts refunds', () => {
+    expect(summary('2026-11-01', 'month')).toEqual([['Logement', 400], ['Alimentation', 350], ['total', 750]]);
+  });
+  it('ignores the year-end closing, and includes expenses paid in GBP', () => {
+    expect(summary('2025-01-01', 'year'))
+      .toEqual([['Alimentation', 4872], ['Logement', 4800], ['Frais bancaires', 5], ['total', 9677]]);
+  });
+  it('covers the current year so far', () => {
+    expect(summary('2026-01-01', 'year', AS_OF)).toEqual([['Logement', 4700], ['Alimentation', 4350], ['total', 9050]]);
+  });
+  it('uses the exact amount of a EUR transaction for a foreign expense account', () => {
+    const other = new Ledger(book(
+      [account('bank', 'BANK'), account('exp', 'EXPENSE', 'GBP')],
+      [transaction('2026-01-01', 'EUR', ['exp', '1234/100', '10/1'], ['bank', '-1234/100'])],
+    ));
+    expect(toNumber(computeExpenses(other, periodOf('2026-01-01', 'month')).total)).toBe(12.34);
+  });
+});
