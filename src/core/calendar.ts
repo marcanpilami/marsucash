@@ -92,6 +92,12 @@ export class Calendar {
     return { ...period, end: asOf, running: asOf < period.end };
   }
 
+  /** The last period entirely over on that day. */
+  lastComplete(asOf: Day, granularity: Granularity): Period {
+    const current = this.current(asOf, granularity);
+    return current.running ? this.previous(current, granularity) : current;
+  }
+
   /** The last `count` periods, oldest first. The last one contains `asOf` and stops there. */
   lastPeriods(asOf: Day, granularity: Granularity, count: number): Period[] {
     const result = [this.current(asOf, granularity)];

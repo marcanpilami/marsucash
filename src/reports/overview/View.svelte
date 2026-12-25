@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Day } from '../../core/dates.ts';
-  import { compare, isZero, neg, sum, toNumber, ZERO } from '../../core/fraction.ts';
+  import { isZero, neg, sum, toNumber } from '../../core/fraction.ts';
   import type { Fraction } from '../../core/fraction.ts';
   import type { Ledger } from '../../core/ledger.ts';
   import {
@@ -9,6 +9,7 @@
   import Chart from '../../ui/Chart.svelte';
   import type { Colors } from '../../ui/colors.ts';
   import MissingPrices from '../../ui/MissingPrices.svelte';
+  import { tone } from '../../ui/tone.ts';
   import { tooltip } from '../../ui/tooltip.ts';
   import type { Category } from '../valuation/compute.ts';
   import { ASSET_CATEGORIES, CATEGORIES } from '../valuation/compute.ts';
@@ -44,8 +45,6 @@
   const debts = $derived([line('liabilities')].filter((l) => l.accounts.length > 0));
   // Only the current totals matter here, not the past months of the chart
   const missing = $derived(CATEGORIES.flatMap((c) => overview.valuation.categories[c].missing).filter((m) => m.day === asOf));
-
-  const tone = (change: Fraction) => ({ up: compare(change, ZERO) > 0, down: compare(change, ZERO) < 0 });
 
   const option = $derived((colors: Colors) => ({
     grid: { left: 0, right: 0, top: 12, bottom: 0, outerBoundsMode: 'same' },
@@ -184,12 +183,6 @@
 </section>
 
 <style>
-  .hero {
-    font-size: clamp(2rem, 10vw, 3rem);
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
   h3 {
     margin: 1rem 0 0;
     padding-bottom: 0.25rem;
@@ -202,33 +195,4 @@
   .line { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0; }
   .equity { padding-left: 1.25rem; }
   .total { border-top: 1px solid var(--ink); font-weight: 600; }
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0.5rem 0;
-    cursor: pointer;
-    list-style: none;
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::before {
-    content: '';
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-right: 0.25rem;
-    border: solid var(--ink-soft);
-    border-width: 0 2px 2px 0;
-    transform: rotate(-45deg);
-  }
-  details[open] > summary::before { transform: rotate(45deg); }
-  .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  ul { margin: 0; padding: 0 0 0.5rem 1.25rem; list-style: none; }
-  li { display: flex; gap: 0.5rem; padding: 0.35rem 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-  th { text-align: left; font-weight: 400; }
-  thead th { color: var(--ink-soft); }
-  thead th.amount { text-align: right; white-space: normal; }
-  th, td { padding: 0.4rem 0; border-bottom: 1px solid var(--grid); }
-  th + th, td { padding-left: 0.5rem; }
 </style>

@@ -3,7 +3,7 @@
 Read-only GnuCash reports in the browser, made for the iPhone. The accounting file is opened and
 parsed on the device: it is never sent anywhere, and must never be committed here.
 
-Status: file import, cache and the overview are done. The other reports come next.
+Status: all the reports of the first version are done. Offline use and publishing come next.
 
 | Command | |
 |---|---|
@@ -33,4 +33,6 @@ The original file and the parsed book are kept in IndexedDB, on the device only.
 ## Adding a report
 
 Reports live in `src/reports/<name>/`. The calculation (`compute.ts`) is a pure function that takes a
-`Ledger` and returns plain data, tested without any UI.
+`Ledger` and returns plain data, tested without any UI. `View.svelte` receives `ledger` and `asOf`. Add it
+to the list in `src/reports/index.ts`, and it appears in the navigation. `src/ui/Evolution.svelte` draws
+any set of amounts over time, with its legend and table.

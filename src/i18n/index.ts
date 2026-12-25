@@ -1,3 +1,4 @@
+import type { Granularity, Period } from '../core/calendar.ts';
 import type { Day } from '../core/dates.ts';
 import type { Fraction } from '../core/fraction.ts';
 import { toNumber } from '../core/fraction.ts';
@@ -20,11 +21,13 @@ const euros = { style: 'currency', currency: 'EUR' } as const;
 const moneyFormat = new Intl.NumberFormat(locale, euros);
 const changeFormat = new Intl.NumberFormat(locale, { ...euros, signDisplay: 'exceptZero' });
 const compactFormat = new Intl.NumberFormat(locale, { ...euros, notation: 'compact', maximumFractionDigits: 1 });
+const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
 const quantityFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
 
 export const formatMoney = (amount: Fraction): string => moneyFormat.format(toNumber(amount));
 /** With an explicit sign. */
 export const formatChange = (amount: Fraction): string => changeFormat.format(toNumber(amount));
+export const formatPercent = (ratio: number): string => percentFormat.format(ratio);
 /** For chart axes. */
 export const formatCompact = (amount: number): string => compactFormat.format(amount);
 
@@ -42,8 +45,14 @@ const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'nume
 const initialFormat = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
 const instantFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
-export const formatDay = (day: Day): string => dayFormat.format(utc(day));
+/** Intl writes "1 janv.", where French wants "1er janv.". */
+export const formatDay = (day: Day): string => {
+  const text = dayFormat.format(utc(day));
+  return locale === 'fr' ? text.replace(/^1 /, '1er ') : text;
+};
 /** From a period key: "2026-03" gives "mars 2026". */
 export const formatMonth = (key: string): string => monthFormat.format(utc(`${key}-01`));
+export const formatPeriod = ({ label }: Period, granularity: Granularity): string =>
+  granularity === 'month' ? formatMonth(label) : t('period.year', { label });
 export const formatMonthInitial = (key: string): string => initialFormat.format(utc(`${key}-01`));
 export const formatInstant = (time: number): string => instantFormat.format(time);

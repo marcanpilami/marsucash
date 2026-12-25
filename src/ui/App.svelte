@@ -6,7 +6,7 @@
   import { GnucashError } from '../gnucash/model.ts';
   import { readInWorker } from '../gnucash/read-in-worker.ts';
   import { formatDay, formatInstant, t } from '../i18n/index.ts';
-  import Overview from '../reports/overview/View.svelte';
+  import { reports } from '../reports/index.ts';
   import type { Library } from '../storage/library.ts';
   import { isOlder, load, save } from '../storage/library.ts';
 
@@ -79,10 +79,23 @@
     }
   }
 
+  // Addresses such as "#/treasury" need nothing from the server.
+  let hash = $state(location.hash);
+  const report = $derived(reports.find((r) => hash === `#/${r.id}`) ?? reports[0]!);
+  let nav = $state<HTMLElement>();
+  function navigate() {
+    hash = location.hash;
+    scrollTo(0, 0);
+  }
+  $effect(() => {
+    nav?.querySelector(`[href="#/${report.id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
+
   // A home-screen app can stay open for days
   const refreshDay = () => (today = toDay(new Date()));
 </script>
 
+<svelte:window onhashchange={navigate} />
 <svelte:document onvisibilitychange={refreshDay} />
 
 {#snippet picker(text: string)}
@@ -97,6 +110,14 @@
   <h1>{t('app.title')}</h1>
   {#if current}{@render picker(t('import.update'))}{/if}
 </header>
+
+{#if current}
+  <nav bind:this={nav} aria-label={t('nav.label')}>
+    {#each reports as { id, title } (id)}
+      <a href="#/{id}" aria-current={id === report.id ? 'page' : undefined}>{t(title)}</a>
+    {/each}
+  </nav>
+{/if}
 
 <main>
   {#if error}
@@ -134,7 +155,7 @@
         <button onclick={() => (chosenDay = '')}>{t('date.back')}</button>
       </div>
     {/if}
-    <Overview {ledger} {asOf} />
+    <report.View {ledger} {asOf} />
   {:else}
     <section class="card notice">
       <h2>{t('import.empty.title')}</h2>
@@ -152,6 +173,21 @@
     justify-content: space-between;
     padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0;
   }
+  /* Scrolls sideways, so that reports can be added without running out of room */
+  nav { display: flex; gap: 0.5rem; max-width: 42rem; margin: 0 auto; padding: 0.75rem 1rem 0; overflow-x: auto; scrollbar-width: none; }
+  nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  nav a[aria-current] { background: var(--ink); color: var(--surface); font-weight: 600; }
   h1 { font-size: 1.25rem; }
   main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
   .status { font-size: 0.8125rem; }

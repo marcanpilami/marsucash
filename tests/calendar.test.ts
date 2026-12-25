@@ -37,6 +37,10 @@ describe('months', () => {
       { key: '2026-01', label: '2026-01', start: '2026-01-01', end: '2026-01-20', running: true },
     ]);
   });
+  it('give the last complete one', () => {
+    expect(c.lastComplete('2024-02-28', 'month').key).toBe('2024-01');
+    expect(c.lastComplete('2024-02-29', 'month').key).toBe('2024-02');
+  });
   it('are over on their last day', () => {
     expect(c.current('2024-02-29', 'month').running).toBe(false);
     expect(c.current('2024-02-28', 'month').running).toBe(true);

@@ -11,6 +11,14 @@
   --accent: light-dark(#2370cd, #338ced);
   --positive: light-dark(#257de0, #338ced);
   --negative: light-dark(#ec4647, #eb6263);
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --series-5: light-dark(#ee7fac, #e24d8b);
+  --series-6: light-dark(#008a17, #0aac23);
+  --series-7: light-dark(#6a4ce2, #9887ef);
+  --series-8: light-dark(#ec4647, #eb6263);
   --good-text: light-dark(#006c10, #53c556);
   --bad-text: light-dark(#b3261e, #ff8a8a);
 }
@@ -22,6 +30,8 @@
     --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-soft: #666666; --grid: #e7e7e7;
     --axis: #c2c2c2; --border: rgb(11 11 11 / 10%); --accent: #2370cd; --positive: #257de0;
     --negative: #ec4647; --good-text: #006c10; --bad-text: #b3261e;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+    --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
   }
 }
 
@@ -62,3 +72,41 @@ button, .button {
 .up { color: var(--good-text); }
 .down { color: var(--bad-text); }
 .amount { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+.hero {
+  font-size: clamp(2rem, 10vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Sections that open, and tables of figures */
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.25rem;
+  border: solid var(--ink-soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+details[open] > summary::before { transform: rotate(45deg); }
+.name { flex: 1; min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+ul { margin: 0; padding: 0 0 0.5rem 1.25rem; list-style: none; }
+li { display: flex; gap: 0.5rem; padding: 0.35rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th { text-align: left; font-weight: 400; }
+thead th { color: var(--ink-soft); }
+thead th.amount { text-align: right; white-space: normal; }
+th, td { padding: 0.4rem 0; border-bottom: 1px solid var(--grid); }
+th + th, td { padding-left: 0.5rem; }

@@ -12,6 +12,7 @@ import { balanceTable, type MissingPrice } from '../src/reports/balances.ts';
 import { computeExpenses } from '../src/reports/expenses/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
+import { computeFlows } from '../src/reports/treasury/flows.ts';
 import { CATEGORIES, computeValuation } from '../src/reports/valuation/compute.ts';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'as-of': { type: 'string' } } });
@@ -54,6 +55,12 @@ try {
     title(`Treasury by ${label}`);
     periods.forEach((p, i) => console.log(`${p.label.padEnd(10)}${show(treasury.totals[i]!)}`));
 
+    title(`Cash flows by ${label}`);
+    console.log(`${''.padEnd(10)}${['in', 'out', 'net', 'rates, opening'].map((h) => h.padStart(15)).join('')}`);
+    for (const f of computeFlows(ledger, ledger.accountsOfType('BANK'), periods)) {
+      console.log(f.period.label.padEnd(10) + [f.inflow, f.outflow, f.net, f.other].map(show).join(''));
+    }
+
     const valuation = computeValuation(ledger, periods);
     title(`Valuation by ${label}`);
     console.log(`${''.padEnd(10)}${[...CATEGORIES, 'NET'].map((h) => h.padStart(15)).join('')}`);
@@ -65,10 +72,7 @@ try {
   const overview = computeOverview(ledger, asOf, 12);
   overview.months.forEach((m, i) => console.log(`${m.label.padEnd(10)}${show(overview.changes[i]!)}`));
 
-  const month = calendar.current(asOf, 'month');
-  // The last complete month
-  const lastMonth = month.running ? calendar.previous(month, 'month') : month;
-  for (const period of [lastMonth, calendar.current(asOf, 'year')]) {
+  for (const period of [calendar.lastComplete(asOf, 'month'), calendar.current(asOf, 'year')]) {
     const expenses = computeExpenses(ledger, period);
     title(`Expenses from ${period.start} to ${period.end}`);
     for (const g of expenses.groups) {
