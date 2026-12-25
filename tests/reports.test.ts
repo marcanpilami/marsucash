@@ -66,6 +66,11 @@ describe('overview', () => {
     const o = computeOverview(ledger, AS_OF, 2);
     expect(o.months.map((m) => m.key)).toEqual(['2026-11', '2026-12']);
     expect(numbers(o.changes)).toEqual([2250, 2700]);
+    expect(toNumber(o.categoryChanges.bank)).toBe(2100);
+    expect(numbers([o.assets.total, o.assets.change])).toEqual([52939 + 2387 + 4200 + 200000, 2100]);
+    // Balance sheet: assets = debts + net worth
+    expect(toNumber(o.assets.total)).toBe(135600 + toNumber(o.valuation.net.at(-1)!));
+    expect(toNumber(o.categoryChanges.liabilities)).toBe(600);
   });
 });
 

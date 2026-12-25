@@ -22,3 +22,9 @@ export function timestampToDay(text: string): Day {
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
+
+/** The instant itself, in ms since 1970, or 0 if there is none. */
+export function timestampToTime(text: string): number {
+  const m = /^\s*(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.\d+)?\s*([+-]\d{2}):?(\d{2})\s*$/.exec(text);
+  return m ? Date.parse(`${m[1]}T${m[2]}${m[3]}:${m[4]}`) : 0;
+}

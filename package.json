@@ -16,6 +16,8 @@
     "totals": "node scripts/totals.ts"
   },
   "dependencies": {
+    "echarts": "^6.1.0",
+    "idb-keyval": "^6.3.0",
     "saxes": "^6.0.0",
     "svelte": "^5.63.0"
   },
@@ -23,6 +25,7 @@
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^24.19.5",
+    "fake-indexeddb": "^6.2.9",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

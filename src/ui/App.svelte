@@ -1,16 +1,143 @@
 <script lang="ts">
-  import { t } from '../i18n/index.ts';
+  import { onMount } from 'svelte';
+  import { toDay } from '../core/dates.ts';
+  import { Ledger } from '../core/ledger.ts';
+  import { GnucashError } from '../gnucash/model.ts';
+  import { readInWorker } from '../gnucash/read-in-worker.ts';
+  import { formatDay, formatInstant, t } from '../i18n/index.ts';
+  import Overview from '../reports/overview/View.svelte';
+  import type { Library } from '../storage/library.ts';
+  import { isOlder, load, save } from '../storage/library.ts';
+
+  let current = $state.raw<Library>();
+  /** An older file, waiting for a decision. */
+  let pending = $state.raw<Library>();
+  let status = $state<'loading' | 'idle' | 'reading'>('loading');
+  let error = $state('');
+  let today = $state(toDay(new Date()));
+
+  const ledger = $derived(current && new Ledger(current.book));
+
+  const explain = (e: unknown) =>
+    e instanceof GnucashError
+      ? t(`error.${e.code}`)
+      : t('error.unexpected', { message: e instanceof Error ? e.message : String(e) });
+
+  /** Ignores transactions entered in advance. */
+  function lastOperation({ book }: Library): string {
+    const last = book.transactions.findLast((x) => x.date <= today);
+    return last ? formatDay(last.date) : '–';
+  }
+  const dates = (library: Library) => ({ file: formatInstant(library.file.modified), last: lastOperation(library) });
+
+  onMount(async () => {
+    try {
+      current = await load(readInWorker);
+    } catch (e) {
+      error = explain(e);
+    }
+    status = 'idle';
+  });
+
+  async function choose(event: Event & { currentTarget: HTMLInputElement }) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    error = '';
+    pending = undefined;
+    status = 'reading';
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const book = await readInWorker(bytes);
+      const library = { file: { name: file.name, modified: file.lastModified, bytes }, book };
+      if (current && isOlder(library, current)) pending = library;
+      else await accept(library);
+    } catch (e) {
+      error = explain(e);
+    }
+    status = 'idle';
+    input.value = ''; // so that the same file can be chosen again
+  }
+
+  async function accept(library: Library) {
+    current = library;
+    pending = undefined;
+    try {
+      await save(library);
+      // Asks the browser not to evict the data. Missing on plain http, hence the "?".
+      await navigator.storage?.persist?.();
+    } catch {
+      error = t('error.storage');
+    }
+  }
+
+  // A home-screen app can stay open for days
+  const refreshDay = () => (today = toDay(new Date()));
 </script>
 
-<main>
+<svelte:document onvisibilitychange={refreshDay} />
+
+{#snippet picker(text: string)}
+  <!-- No "accept": iOS would grey out .gnucash files, whose type it does not know. -->
+  <label class={['button primary', { busy: status === 'reading' }]}>
+    {status === 'reading' ? t('import.reading') : text}
+    <input type="file" onchange={choose} disabled={status === 'reading'} />
+  </label>
+{/snippet}
+
+<header>
   <h1>{t('app.title')}</h1>
-  <p>{t('app.empty')}</p>
+  {#if current}{@render picker(t('import.update'))}{/if}
+</header>
+
+<main>
+  {#if error}
+    <div class="card notice" role="alert">
+      <p>⚠ {error}</p>
+      <button onclick={() => (error = '')}>{t('error.dismiss')}</button>
+    </div>
+  {/if}
+
+  {#if pending}
+    <div class="card notice" role="alert">
+      <h2>⚠ {t('import.older.title')}</h2>
+      <p>{t('import.older.text', { name: pending.file.name, ...dates(pending) })}</p>
+      <div class="actions">
+        <button class="primary" onclick={() => (pending = undefined)}>{t('import.older.keep')}</button>
+        <button onclick={() => pending && accept(pending)}>{t('import.older.replace')}</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if status === 'loading'}
+    <p class="soft">{t('app.loading')}</p>
+  {:else if current && ledger}
+    <p class="soft status">{t('import.status', dates(current))}</p>
+    <Overview {ledger} asOf={today} />
+  {:else}
+    <section class="card notice">
+      <h2>{t('import.empty.title')}</h2>
+      <p>{t('import.empty.text')}</p>
+      {@render picker(t('import.choose'))}
+    </section>
+  {/if}
 </main>
 
 <style>
-  main {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 1rem;
+  header, main { max-width: 42rem; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0;
   }
+  h1 { font-size: 1.25rem; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .status { font-size: 0.8125rem; }
+  .notice { display: grid; gap: 0.75rem; justify-items: start; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  label { position: relative; display: inline-flex; align-items: center; }
+  label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .busy { opacity: 0.6; }
+  input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 </style>

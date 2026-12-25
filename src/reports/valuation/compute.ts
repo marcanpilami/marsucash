@@ -8,6 +8,8 @@ import { balanceTable } from '../balances.ts';
 
 export const CATEGORIES = ['bank', 'investments', 'property', 'otherAssets', 'liabilities'] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** In the order of a French balance sheet: from the least to the most liquid. */
+export const ASSET_CATEGORIES = ['property', 'otherAssets', 'investments', 'bank'] as const satisfies readonly Category[];
 
 /** Category ("Type" in the GnuCash security editor) given to the securities that represent real estate. */
 const PROPERTY_NAMESPACE = 'IMMOBILIER';

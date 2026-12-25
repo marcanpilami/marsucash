@@ -1,3 +1,6 @@
+import type { Day } from '../core/dates.ts';
+import type { Fraction } from '../core/fraction.ts';
+import { toNumber } from '../core/fraction.ts';
 import { fr } from './fr.ts';
 
 export type MessageKey = keyof typeof fr;
@@ -9,7 +12,38 @@ const languages: Record<string, Messages> = { fr };
 const locale = 'fr';
 const messages = languages[locale]!;
 
-export const t = (key: MessageKey): string => messages[key];
+export function t(key: MessageKey, values: Record<string, string> = {}): string {
+  return messages[key].replace(/\{(\w+)\}/g, (all, name: string) => values[name] ?? all);
+}
 
-const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
-export const formatMoney = (amount: number): string => money.format(amount);
+const euros = { style: 'currency', currency: 'EUR' } as const;
+const moneyFormat = new Intl.NumberFormat(locale, euros);
+const changeFormat = new Intl.NumberFormat(locale, { ...euros, signDisplay: 'exceptZero' });
+const compactFormat = new Intl.NumberFormat(locale, { ...euros, notation: 'compact', maximumFractionDigits: 1 });
+const quantityFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
+
+export const formatMoney = (amount: Fraction): string => moneyFormat.format(toNumber(amount));
+/** With an explicit sign. */
+export const formatChange = (amount: Fraction): string => changeFormat.format(toNumber(amount));
+/** For chart axes. */
+export const formatCompact = (amount: number): string => compactFormat.format(amount);
+
+/** A balance in the commodity of its account: "860,00 £GB" or "10 AIR". */
+export function formatBalance(balance: Fraction, commodity: string): string {
+  const [space, code = ''] = commodity.split('::');
+  return space === 'CURRENCY'
+    ? new Intl.NumberFormat(locale, { style: 'currency', currency: code }).format(toNumber(balance))
+    : `${quantityFormat.format(toNumber(balance, 6))} ${code}`;
+}
+
+const utc = (day: string) => new Date(`${day}T00:00:00Z`);
+const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const initialFormat = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
+const instantFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+
+export const formatDay = (day: Day): string => dayFormat.format(utc(day));
+/** From a period key: "2026-03" gives "mars 2026". */
+export const formatMonth = (key: string): string => monthFormat.format(utc(`${key}-01`));
+export const formatMonthInitial = (key: string): string => initialFormat.format(utc(`${key}-01`));
+export const formatInstant = (time: number): string => instantFormat.format(time);

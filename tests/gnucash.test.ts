@@ -23,6 +23,7 @@ describe('reading a file', () => {
     expect(book.accounts).toHaveLength(24);
     expect(book.prices.map((p) => p.date)).toContain('2025-11-13');
     expect(book.accounts.map((a) => a.name)).toContain('PEA & titres');
+    expect(book.lastEntered).toBe(Date.UTC(2026, 11, 10, 18));
     expect(book.transactions[0]!.description).toBe('Soldes initiaux');
     expect(book.transactions.filter((t) => t.closing)).toHaveLength(1);
   });

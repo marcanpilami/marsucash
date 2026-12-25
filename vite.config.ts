@@ -30,7 +30,8 @@ const csp: Plugin = {
 export default defineConfig({
   base: './', // GitHub Pages serves the site from a sub-folder
   plugins: [svelte(), csp],
-  build: { target: 'safari16.4' },
+  // ECharts alone weighs about 500 kB (170 kB compressed). It is cached after the first visit.
+  build: { target: 'safari16.4', chunkSizeWarningLimit: 800 },
   worker: { format: 'es' },
   test: { include: ['tests/**/*.test.ts'] },
 });

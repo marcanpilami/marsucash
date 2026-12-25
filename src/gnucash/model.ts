@@ -42,12 +42,17 @@ export interface Price {
   readonly value: Fraction;
 }
 
+/** Increase it whenever `Book` changes: cached books are then rebuilt from the original file. */
+export const BOOK_VERSION = 1;
+
 /** Everything the reports need from a GnuCash file. Plain data only: it goes through workers and IndexedDB. */
 export interface Book {
   readonly accounts: readonly Account[];
   /** Sorted by date. */
   readonly transactions: readonly Transaction[];
   readonly prices: readonly Price[];
+  /** When the most recent transaction was typed in (ms since 1970, 0 if unknown). Tells which of two copies is newer. */
+  readonly lastEntered: number;
 }
 
 export type GnucashErrorCode = 'not-gnucash' | 'sqlite' | 'corrupt' | 'incomplete';

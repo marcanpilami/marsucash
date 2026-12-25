@@ -2,7 +2,7 @@ import { SaxesParser } from 'saxes';
 import { parseFraction } from '../core/fraction.ts';
 import type { Account, AccountType, Book, CommodityId, Price, Split, Transaction } from './model.ts';
 import { GnucashError } from './model.ts';
-import { timestampToDay } from './timestamp.ts';
+import { timestampToDay, timestampToTime } from './timestamp.ts';
 
 interface Element {
   readonly name: string;
@@ -96,6 +96,7 @@ export class BookParser {
   readonly #accounts: Account[] = [];
   readonly #transactions: Transaction[] = [];
   readonly #prices: Price[] = [];
+  #lastEntered = 0;
   readonly #counts = new Map<string, number>();
 
   constructor() {
@@ -131,6 +132,7 @@ export class BookParser {
       accounts: this.#accounts,
       transactions: this.#transactions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
       prices: this.#prices,
+      lastEntered: this.#lastEntered,
     };
   }
 
@@ -167,7 +169,10 @@ export class BookParser {
   #record(e: Element): void {
     switch (e.name) {
       case 'gnc:account': this.#accounts.push(toAccount(e)); break;
-      case 'gnc:transaction': this.#transactions.push(toTransaction(e)); break;
+      case 'gnc:transaction':
+        this.#transactions.push(toTransaction(e));
+        this.#lastEntered = Math.max(this.#lastEntered, timestampToTime(text(child(e, 'trn:date-entered'), 'ts:date')));
+        break;
       case 'price': this.#prices.push(toPrice(e)); break;
       case 'gnc:count-data': this.#counts.set(e.attributes['cd:type'] ?? '', Number(e.text)); break;
     }
