@@ -20,4 +20,4 @@ export const transaction = (date: string, currency: string, ...splits: [string, 
   })),
 });
 export const book = (accounts: Account[], transactions: Transaction[], prices: Price[] = []): Book =>
-  ({ accounts, transactions, prices, lastEntered: 0 });
+  ({ accounts, transactions, prices, budgets: [], defaultBudgetId: null, lastEntered: 0 });

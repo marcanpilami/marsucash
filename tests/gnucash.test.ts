@@ -28,6 +28,16 @@ describe('reading a file', () => {
     expect(book.transactions.filter((t) => t.closing)).toHaveLength(1);
   });
 
+  it('reads budgets, and which one is active', async () => {
+    const book = await readGnucash(await demoBytes());
+    expect(book.budgets.map((b) => [b.name, b.start, b.end])).toEqual([
+      ['Budget 2026', '2026-01-01', '2026-12-31'],
+      ['Essai trimestriel', '2026-07-01', '2027-06-30'],
+      ['Essai hebdomadaire', '2026-01-05', '2026-02-01'],
+    ]);
+    expect(book.defaultBudgetId).toBe(book.budgets[0]!.id);
+  });
+
   it('ignores scheduled transaction templates', async () => {
     const book = await readGnucash(await demoBytes());
     expect(book.accounts.some((a) => a.name === 'Template Root')).toBe(false);

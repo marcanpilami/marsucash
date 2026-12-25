@@ -1,6 +1,5 @@
 /** Expected amounts were worked out by hand from scripts/make-fixture.ts, not copied from the output. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { lastPeriods, periodOf } from '../src/core/dates.ts';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
 import { computeExpenses } from '../src/reports/expenses/compute.ts';
@@ -13,7 +12,7 @@ const AS_OF = '2026-12-14';
 let ledger: Ledger;
 beforeAll(async () => { ledger = await demoLedger(); });
 
-const day = (d: string) => [{ key: d, start: d, end: d }];
+const day = (d: string) => [{ key: d, label: d, start: d, end: d, running: false }];
 const numbers = (list: readonly { n: bigint; d: bigint }[]) => list.map((f) => toNumber(f));
 
 describe('treasury', () => {
@@ -50,7 +49,7 @@ describe('valuation', () => {
     });
   });
   it('changes with the price, from the month it was set', () => {
-    const v = computeValuation(ledger, lastPeriods('2025-11-30', 'month', 2));
+    const v = computeValuation(ledger, ledger.calendar.lastPeriods('2025-11-30', 'month', 2));
     const airbus = v.categories.investments.series.find((s) => s.account.name === 'Airbus')!;
     expect(numbers(airbus.values)).toEqual([1500, 1800]);
   });
@@ -74,9 +73,19 @@ describe('overview', () => {
   });
 });
 
+describe('a past accounting period', () => {
+  it('gives the balance sheet at its end', () => {
+    const o = computeOverview(ledger, '2025-12-31', 12);
+    // SCPI at 200 and GBP at 1.20, not the prices set in 2026
+    expect(numbers([o.assets.total])).toEqual([33232 + 1896 + 495 + 4000 + 200000]);
+    expect(numbers([o.valuation.net.at(-1)!])).toEqual([239623 - 142800]);
+    expect(o.months.at(-1)).toMatchObject({ key: '2025-12', running: false });
+  });
+});
+
 describe('expenses', () => {
   const summary = (start: string, granularity: 'month' | 'year', end?: string) => {
-    const p = periodOf(start, granularity);
+    const p = ledger.calendar.periodOf(start, granularity);
     const e = computeExpenses(ledger, end ? { ...p, end } : p);
     return [...e.groups.map((g) => [g.account.name, toNumber(g.total)]), ['total', toNumber(e.total)]];
   };
@@ -95,6 +104,6 @@ describe('expenses', () => {
       [account('bank', 'BANK'), account('exp', 'EXPENSE', 'GBP')],
       [transaction('2026-01-01', 'EUR', ['exp', '1234/100', '10/1'], ['bank', '-1234/100'])],
     ));
-    expect(toNumber(computeExpenses(other, periodOf('2026-01-01', 'month')).total)).toBe(12.34);
+    expect(toNumber(computeExpenses(other, other.calendar.periodOf('2026-01-01', 'month')).total)).toBe(12.34);
   });
 });

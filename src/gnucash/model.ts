@@ -42,8 +42,16 @@ export interface Price {
   readonly value: Fraction;
 }
 
+export interface Budget {
+  readonly id: string;
+  readonly name: string;
+  readonly start: Day;
+  /** Last day of its last period. */
+  readonly end: Day;
+}
+
 /** Increase it whenever `Book` changes: cached books are then rebuilt from the original file. */
-export const BOOK_VERSION = 1;
+export const BOOK_VERSION = 2;
 
 /** Everything the reports need from a GnuCash file. Plain data only: it goes through workers and IndexedDB. */
 export interface Book {
@@ -51,6 +59,9 @@ export interface Book {
   /** Sorted by date. */
   readonly transactions: readonly Transaction[];
   readonly prices: readonly Price[];
+  readonly budgets: readonly Budget[];
+  /** The budget chosen in the properties of the file, if any. */
+  readonly defaultBudgetId: string | null;
   /** When the most recent transaction was typed in (ms since 1970, 0 if unknown). Tells which of two copies is newer. */
   readonly lastEntered: number;
 }

@@ -3,6 +3,11 @@ export const fr = {
   'app.title': 'Marsucash',
   'app.loading': 'Chargement…',
 
+  'date.label': 'Date du rapport',
+  'date.now': 'Maintenant',
+  'date.past': 'Vous consultez une date passée.',
+  'date.back': 'Revenir à maintenant',
+
   'import.choose': 'Choisir un fichier',
   'import.update': 'Mettre à jour',
   'import.reading': 'Lecture…',

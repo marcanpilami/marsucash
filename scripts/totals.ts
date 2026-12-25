@@ -1,7 +1,7 @@
 /** Prints the totals of a GnuCash file, to compare them with GnuCash. Read-only; nothing leaves the computer. */
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { lastPeriods, periodOf, periodsSince, previousPeriod, toDay } from '../src/core/dates.ts';
+import { toDay } from '../src/core/dates.ts';
 import type { Fraction } from '../src/core/fraction.ts';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
@@ -31,38 +31,44 @@ const missing: MissingPrice[] = [];
 try {
   const started = performance.now();
   const ledger = new Ledger(await readGnucash(new Uint8Array(await readFile(file))));
-  const { book } = ledger;
+  const { book, calendar } = ledger;
   const name = (a: Account) => ledger.path(a).map((x) => x.name).join(':');
   console.log(`${book.accounts.length} accounts, ${book.transactions.length} transactions, ${book.prices.length} prices, read in ${Math.round(performance.now() - started)} ms`);
   console.log(`Transactions from ${ledger.firstDay ?? '-'} to ${ledger.lastDay ?? '-'}. Totals as of ${asOf}, in EUR.`);
 
+  title('Accounting periods');
+  const { source } = calendar;
+  console.log(`Deduced from ${source.kind === 'closing' ? 'the closing entries' : source.kind === 'budget' ? `the budget "${source.budget.name}" (${source.budget.start} to ${source.budget.end})` : 'nothing in the file: calendar years by default'}.`);
+  for (const p of calendar.allPeriods(asOf, 'year')) console.log(`${p.label.padEnd(10)}${p.start} to ${p.end}${p.running ? ' (running)' : ''}`);
+
   title('Account balances (own currency or number of shares, then EUR)');
-  const now = lastPeriods(asOf, 'month', 1);
+  const now = calendar.lastPeriods(asOf, 'month', 1);
   const held = ledger.accountsOfType('BANK', 'CASH', 'STOCK', 'MUTUAL', 'ASSET', 'RECEIVABLE', 'LIABILITY', 'PAYABLE', 'CREDIT');
   for (const { account, balances, values } of balanceTable(ledger, held, now).series) {
     const unit = account.commodity?.split('::')[1] ?? '';
     console.log(`${units.format(toNumber(balances[0]!, 6)).padStart(15)} ${unit.padEnd(12)} ${show(values[0]!)}  ${account.type.padEnd(10)} ${name(account)}`);
   }
 
-  const first = ledger.firstDay ?? asOf;
-  for (const [label, periods] of [['month', lastPeriods(asOf, 'month', 13)], ['year', periodsSince(first, asOf, 'year')]] as const) {
+  for (const [label, periods] of [['month', calendar.lastPeriods(asOf, 'month', 13)], ['year', calendar.allPeriods(asOf, 'year')]] as const) {
     const treasury = computeTreasury(ledger, periods);
     title(`Treasury by ${label}`);
-    periods.forEach((p, i) => console.log(`${p.key.padEnd(8)}${show(treasury.totals[i]!)}`));
+    periods.forEach((p, i) => console.log(`${p.label.padEnd(10)}${show(treasury.totals[i]!)}`));
 
     const valuation = computeValuation(ledger, periods);
     title(`Valuation by ${label}`);
-    console.log(`${''.padEnd(8)}${[...CATEGORIES, 'NET'].map((h) => h.padStart(15)).join('')}`);
-    periods.forEach((p, i) => console.log(p.key.padEnd(8) + CATEGORIES.map((c) => show(valuation.categories[c].totals[i]!)).join('') + show(valuation.net[i]!)));
+    console.log(`${''.padEnd(10)}${[...CATEGORIES, 'NET'].map((h) => h.padStart(15)).join('')}`);
+    periods.forEach((p, i) => console.log(p.label.padEnd(10) + CATEGORIES.map((c) => show(valuation.categories[c].totals[i]!)).join('') + show(valuation.net[i]!)));
     for (const c of Object.values(valuation.categories)) missing.push(...c.missing);
   }
 
   title('Change of the net valuation per month');
   const overview = computeOverview(ledger, asOf, 12);
-  overview.months.forEach((m, i) => console.log(`${m.key.padEnd(8)}${show(overview.changes[i]!)}`));
+  overview.months.forEach((m, i) => console.log(`${m.label.padEnd(10)}${show(overview.changes[i]!)}`));
 
-  const year = { ...periodOf(asOf, 'year'), end: asOf };
-  for (const period of [previousPeriod(periodOf(asOf, 'month')), year]) {
+  const month = calendar.current(asOf, 'month');
+  // The last complete month
+  const lastMonth = month.running ? calendar.previous(month, 'month') : month;
+  for (const period of [lastMonth, calendar.current(asOf, 'year')]) {
     const expenses = computeExpenses(ledger, period);
     title(`Expenses from ${period.start} to ${period.end}`);
     for (const g of expenses.groups) {

@@ -1,4 +1,5 @@
 import type { Account, AccountType, Book, CommodityId, Split, Transaction } from '../gnucash/model.ts';
+import { Calendar } from './calendar.ts';
 import type { Day } from './dates.ts';
 import type { Fraction } from './fraction.ts';
 import { ZERO, add } from './fraction.ts';
@@ -13,6 +14,7 @@ export interface Entry {
 export class Ledger {
   readonly book: Book;
   readonly prices: PriceTable;
+  readonly calendar: Calendar;
   readonly #accounts: Map<string, Account>;
   /** Entries by account, sorted by date. */
   readonly #entries = new Map<string, Entry[]>();
@@ -20,6 +22,7 @@ export class Ledger {
   constructor(book: Book, base: CommodityId = 'CURRENCY::EUR') {
     this.book = book;
     this.prices = new PriceTable(book, base);
+    this.calendar = new Calendar(book);
     this.#accounts = new Map(book.accounts.map((a) => [a.id, a]));
     for (const transaction of book.transactions) {
       for (const split of transaction.splits) {

@@ -20,7 +20,7 @@
   const net = $derived(overview.valuation.net);
   const rows = $derived(overview.months.map((month, i) => ({
     key: month.key,
-    label: i === overview.months.length - 1 ? t('overview.running', { month: formatMonth(month.key) }) : formatMonth(month.key),
+    label: month.running ? t('overview.running', { month: formatMonth(month.key) }) : formatMonth(month.key),
     change: overview.changes[i]!,
     net: net[i + 1]!,
   })));

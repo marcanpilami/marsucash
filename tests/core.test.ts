@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { lastPeriods, periodsSince, previousPeriod, periodOf } from '../src/core/dates.ts';
 import { add, div, fraction, parseFraction, sum, toNumber } from '../src/core/fraction.ts';
 import { PriceTable } from '../src/core/prices.ts';
 import { account, book, price, transaction } from './helpers.ts';
@@ -18,22 +17,6 @@ describe('fractions', () => {
   it('reject anything else', () => {
     expect(() => parseFraction('1.5')).toThrow(SyntaxError);
     expect(() => parseFraction('1/0')).toThrow(RangeError);
-  });
-});
-
-describe('periods', () => {
-  it('stop at the current day', () => {
-    expect(lastPeriods('2026-01-20', 'month', 3)).toEqual([
-      { key: '2025-11', start: '2025-11-01', end: '2025-11-30' },
-      { key: '2025-12', start: '2025-12-01', end: '2025-12-31' },
-      { key: '2026-01', start: '2026-01-01', end: '2026-01-20' },
-    ]);
-  });
-  it('handle leap years', () => {
-    expect(previousPeriod(periodOf('2024-03-31', 'month')).end).toBe('2024-02-29');
-  });
-  it('cover the whole history', () => {
-    expect(periodsSince('2024-12-31', '2026-05-02', 'year').map((p) => p.key)).toEqual(['2024', '2025', '2026']);
   });
 });
 

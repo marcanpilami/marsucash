@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { Day } from '../core/dates.ts';
   import { toDay } from '../core/dates.ts';
   import { Ledger } from '../core/ledger.ts';
   import { GnucashError } from '../gnucash/model.ts';
@@ -17,6 +18,13 @@
   let today = $state(toDay(new Date()));
 
   const ledger = $derived(current && new Ledger(current.book));
+
+  /** An end of accounting period, or '' for now. Not remembered: the app always opens on the present. */
+  let chosenDay = $state<Day | ''>('');
+  const yearEnds = $derived(ledger?.calendar.pastYearEnds(today) ?? []);
+  // Another file may not have the chosen day
+  const pastDay = $derived(yearEnds.find((d) => d === chosenDay));
+  const asOf = $derived(pastDay ?? today);
 
   const explain = (e: unknown) =>
     e instanceof GnucashError
@@ -113,7 +121,20 @@
     <p class="soft">{t('app.loading')}</p>
   {:else if current && ledger}
     <p class="soft status">{t('import.status', dates(current))}</p>
-    <Overview {ledger} asOf={today} />
+    <label class={['card date', { past: pastDay }]}>
+      <span>{t('date.label')}</span>
+      <select bind:value={() => pastDay ?? '', (d) => (chosenDay = d)}>
+        <option value="">{t('date.now')}</option>
+        {#each yearEnds as day (day)}<option value={day}>{formatDay(day)}</option>{/each}
+      </select>
+    </label>
+    {#if pastDay}
+      <div class="notice" role="status">
+        <p>⚠ {t('date.past')}</p>
+        <button onclick={() => (chosenDay = '')}>{t('date.back')}</button>
+      </div>
+    {/if}
+    <Overview {ledger} {asOf} />
   {:else}
     <section class="card notice">
       <h2>{t('import.empty.title')}</h2>
@@ -136,8 +157,12 @@
   .status { font-size: 0.8125rem; }
   .notice { display: grid; gap: 0.75rem; justify-items: start; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  label { position: relative; display: inline-flex; align-items: center; }
-  label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .button { position: relative; display: inline-flex; align-items: center; }
+  .button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .date { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; }
+  .past { border: 2px solid var(--accent); }
+  /* 16px at least, or iOS zooms in when the list opens */
+  select { min-height: 44px; padding: 0 0.75rem; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
   .busy { opacity: 0.6; }
   input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 </style>

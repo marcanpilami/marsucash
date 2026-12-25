@@ -1,54 +1,32 @@
 /** A calendar day, "YYYY-MM-DD". Sorts and compares as a plain string. */
 export type Day = string;
-export type Granularity = 'month' | 'year';
-
-export interface Period {
-  /** "2026-03" or "2026" */
-  readonly key: string;
-  readonly start: Day;
-  /** Last day of the period, or the "as of" day if the period is still running. */
-  readonly end: Day;
-}
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+const make = (year: number, month: number, day: number): Day => `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
+const split = (day: Day) => day.split('-').map(Number) as [number, number, number];
 
 export function toDay(date: Date): Day {
-  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return make(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
 function endOfMonth(year: number, month: number): Day {
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return `${pad(year, 4)}-${pad(month)}-${pad(last)}`;
+  return make(year, month, new Date(Date.UTC(year, month, 0)).getUTCDate());
 }
 
-export function periodOf(day: Day, granularity: Granularity): Period {
-  const year = Number(day.slice(0, 4));
-  if (granularity === 'year') {
-    return { key: day.slice(0, 4), start: `${pad(year, 4)}-01-01`, end: `${pad(year, 4)}-12-31` };
-  }
-  const key = day.slice(0, 7);
-  return { key, start: `${key}-01`, end: endOfMonth(year, Number(day.slice(5, 7))) };
+export function monthOf(day: Day): { start: Day; end: Day } {
+  const [year, month] = split(day);
+  return { start: make(year, month, 1), end: endOfMonth(year, month) };
 }
 
-export function previousPeriod(period: Period): Period {
-  const year = Number(period.key.slice(0, 4));
-  if (period.key.length === 4) return periodOf(`${pad(year - 1, 4)}-01-01`, 'year');
-  const month = Number(period.key.slice(5, 7));
-  return periodOf(month === 1 ? `${pad(year - 1, 4)}-12-01` : `${pad(year, 4)}-${pad(month - 1)}-01`, 'month');
+export function addDays(day: Day, count: number): Day {
+  const [year, month, d] = split(day);
+  return new Date(Date.UTC(year, month - 1, d + count)).toISOString().slice(0, 10);
 }
 
-/** The last `count` periods, oldest first. The last one contains `asOf` and stops there. */
-export function lastPeriods(asOf: Day, granularity: Granularity, count: number): Period[] {
-  const current = periodOf(asOf, granularity);
-  const result: Period[] = [{ ...current, end: asOf }];
-  for (let p = previousPeriod(current); result.length < count; p = previousPeriod(p)) result.unshift(p);
-  return result;
-}
-
-/** All periods from the one containing `first` to the one containing `asOf`. */
-export function periodsSince(first: Day, asOf: Day, granularity: Granularity): Period[] {
-  const current = periodOf(asOf, granularity);
-  const result: Period[] = [{ ...current, end: asOf }];
-  for (let p = previousPeriod(current); p.end >= first; p = previousPeriod(p)) result.unshift(p);
-  return result;
+/** The last day of a month gives the last day of a month: 28 February 2025 plus 36 months is 29 February 2028. */
+export function addMonths(day: Day, count: number): Day {
+  const [year, month, d] = split(day);
+  const index = year * 12 + month - 1 + count;
+  const last = endOfMonth(Math.floor(index / 12), (index % 12) + 1);
+  return day === endOfMonth(year, month) || d > split(last)[2] ? last : `${last.slice(0, 8)}${pad(d)}`;
 }

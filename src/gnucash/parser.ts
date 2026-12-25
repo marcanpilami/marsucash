@@ -1,6 +1,7 @@
 import { SaxesParser } from 'saxes';
 import { parseFraction } from '../core/fraction.ts';
-import type { Account, AccountType, Book, CommodityId, Price, Split, Transaction } from './model.ts';
+import { addDays, addMonths } from '../core/dates.ts';
+import type { Account, AccountType, Book, Budget, CommodityId, Price, Split, Transaction } from './model.ts';
 import { GnucashError } from './model.ts';
 import { timestampToDay, timestampToTime } from './timestamp.ts';
 
@@ -11,7 +12,7 @@ interface Element {
   text: string;
 }
 
-const RECORDS = new Set(['gnc:count-data', 'gnc:account', 'gnc:transaction', 'price']);
+const RECORDS = new Set(['gnc:count-data', 'gnc:account', 'gnc:transaction', 'price', 'gnc:budget', 'book:slots']);
 /** Scheduled transaction models: they look like real accounts and transactions, but are not. */
 const IGNORED = 'gnc:template-transactions';
 
@@ -85,6 +86,21 @@ function toPrice(e: Element): Price {
   };
 }
 
+/** Undefined for a budget without any period. */
+function toBudget(e: Element): Budget | undefined {
+  const recurrence = child(e, 'bgt:recurrence');
+  const start = text(child(recurrence, 'recurrence:start'), 'gdate');
+  const length = Number(text(e, 'bgt:num-periods')) * Number(text(recurrence, 'recurrence:mult') || 1);
+  if (!start || !(length > 0)) return undefined;
+  const unit = text(recurrence, 'recurrence:period_type');
+  const next =
+    unit === 'day' ? addDays(start, length)
+    : unit === 'week' ? addDays(start, 7 * length)
+    : unit === 'year' ? addMonths(start, 12 * length)
+    : addMonths(start, length); // "month" and its variants, such as "end of month"
+  return { id: required(e, 'bgt:id'), name: text(e, 'bgt:name'), start, end: addDays(next, -1) };
+}
+
 /** Streaming parser: feed it chunks of XML with `write`, then call `close`. */
 export class BookParser {
   readonly #sax = new SaxesParser();
@@ -96,6 +112,8 @@ export class BookParser {
   readonly #accounts: Account[] = [];
   readonly #transactions: Transaction[] = [];
   readonly #prices: Price[] = [];
+  readonly #budgets: Budget[] = [];
+  #defaultBudgetId: string | null = null;
   #lastEntered = 0;
   readonly #counts = new Map<string, number>();
 
@@ -132,6 +150,8 @@ export class BookParser {
       accounts: this.#accounts,
       transactions: this.#transactions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
       prices: this.#prices,
+      budgets: this.#budgets,
+      defaultBudgetId: this.#defaultBudgetId,
       lastEntered: this.#lastEntered,
     };
   }
@@ -174,6 +194,14 @@ export class BookParser {
         this.#lastEntered = Math.max(this.#lastEntered, timestampToTime(text(child(e, 'trn:date-entered'), 'ts:date')));
         break;
       case 'price': this.#prices.push(toPrice(e)); break;
+      case 'gnc:budget': {
+        const budget = toBudget(e);
+        if (budget) this.#budgets.push(budget);
+        break;
+      }
+      case 'book:slots':
+        this.#defaultBudgetId = slot(slot(slot(e, 'options'), 'Budgeting'), 'Default Budget')?.text.trim() || null;
+        break;
       case 'gnc:count-data': this.#counts.set(e.attributes['cd:type'] ?? '', Number(e.text)); break;
     }
   }

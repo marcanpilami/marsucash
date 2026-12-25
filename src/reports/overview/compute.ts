@@ -1,5 +1,5 @@
-import type { Day, Period } from '../../core/dates.ts';
-import { lastPeriods } from '../../core/dates.ts';
+import type { Period } from '../../core/calendar.ts';
+import type { Day } from '../../core/dates.ts';
 import type { Fraction } from '../../core/fraction.ts';
 import { sub, sum } from '../../core/fraction.ts';
 import type { Ledger } from '../../core/ledger.ts';
@@ -19,7 +19,7 @@ export interface Overview {
 }
 
 export function computeOverview(ledger: Ledger, asOf: Day, monthCount: number): Overview {
-  const periods = lastPeriods(asOf, 'month', monthCount + 1);
+  const periods = ledger.calendar.lastPeriods(asOf, 'month', monthCount + 1);
   const valuation = computeValuation(ledger, periods);
   const lastChange = (totals: readonly Fraction[]) => sub(totals.at(-1)!, totals.at(-2)!);
   const assets = periods.map((_, i) => sum(ASSET_CATEGORIES.map((c) => valuation.categories[c].totals[i]!)));

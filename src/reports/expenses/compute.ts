@@ -1,4 +1,4 @@
-import type { Period } from '../../core/dates.ts';
+import type { Period } from '../../core/calendar.ts';
 import type { Fraction } from '../../core/fraction.ts';
 import { add, compare, sum } from '../../core/fraction.ts';
 import type { Entry, Ledger } from '../../core/ledger.ts';
