@@ -1,7 +1,7 @@
 import { SaxesParser } from 'saxes';
-import { parseFraction } from '../core/fraction.ts';
+import { neg, parseFraction, sum } from '../core/fraction.ts';
 import { addDays, addMonths } from '../core/dates.ts';
-import type { Account, AccountType, Book, Budget, CommodityId, Price, Split, Transaction } from './model.ts';
+import type { Account, AccountType, Book, Budget, BudgetAmounts, CommodityId, Price, Split, Transaction } from './model.ts';
 import { GnucashError } from './model.ts';
 import { timestampToDay, timestampToTime } from './timestamp.ts';
 
@@ -90,15 +90,48 @@ function toPrice(e: Element): Price {
 function toBudget(e: Element): Budget | undefined {
   const recurrence = child(e, 'bgt:recurrence');
   const start = text(child(recurrence, 'recurrence:start'), 'gdate');
-  const length = Number(text(e, 'bgt:num-periods')) * Number(text(recurrence, 'recurrence:mult') || 1);
-  if (!start || !(length > 0)) return undefined;
+  const count = Number(text(e, 'bgt:num-periods'));
+  const step = Number(text(recurrence, 'recurrence:mult') || 1);
+  if (!start || !(count * step > 0)) return undefined;
   const unit = text(recurrence, 'recurrence:period_type');
-  const next =
-    unit === 'day' ? addDays(start, length)
-    : unit === 'week' ? addDays(start, 7 * length)
-    : unit === 'year' ? addMonths(start, 12 * length)
-    : addMonths(start, length); // "month" and its variants, such as "end of month"
-  return { id: required(e, 'bgt:id'), name: text(e, 'bgt:name'), start, end: addDays(next, -1) };
+  const startOf = (index: number) =>
+    unit === 'day' ? addDays(start, step * index)
+    : unit === 'week' ? addDays(start, 7 * step * index)
+    : unit === 'year' ? addMonths(start, 12 * step * index)
+    : addMonths(start, step * index); // "month" and its variants, such as "end of month"
+  const amounts = (child(e, 'bgt:slots')?.children ?? []).flatMap((s): BudgetAmounts[] => {
+    const accountId = text(s, 'slot:key');
+    if (accountId === 'notes') return [];
+    const values = Array.from({ length: count }, (_, i) => {
+      const value = slot(child(s, 'slot:value'), String(i));
+      return value?.attributes['type'] === 'numeric' ? parseFraction(value.text) : null;
+    });
+    return values.some((v) => v) ? [{ accountId, values }] : [];
+  });
+  return {
+    id: required(e, 'bgt:id'), name: text(e, 'bgt:name'), start, end: addDays(startOf(count), -1),
+    starts: Array.from({ length: count }, (_, i) => startOf(i)), amounts,
+  };
+}
+
+const CREDIT_TYPES: readonly AccountType[] = ['LIABILITY', 'CREDIT', 'PAYABLE', 'EQUITY', 'INCOME'];
+
+/**
+ * Before version 4, GnuCash stored budgets with the signs shown on screen, which depended on a preference of
+ * the computer. This guesses that preference in the same way as GnuCash does when it converts such a file.
+ */
+function withNaturalSigns(budget: Budget, types: ReadonlyMap<string, AccountType>): Budget {
+  const tally = (type: AccountType) => budget.amounts
+    .filter((a) => types.get(a.accountId) === type)
+    .map((a) => sum(a.values.filter((v) => v !== null)).n)
+    .reduce((n, total) => n + (total > 0n ? 1 : total < 0n ? -1 : 0), 0);
+  const reversed: readonly AccountType[] =
+    tally('EXPENSE') < 0 ? ['INCOME', 'EXPENSE'] : tally('INCOME') < 0 ? [] : CREDIT_TYPES;
+  return {
+    ...budget,
+    amounts: budget.amounts.map((a) => reversed.includes(types.get(a.accountId)!)
+      ? { ...a, values: a.values.map((v) => v && neg(v)) } : a),
+  };
 }
 
 /** Streaming parser: feed it chunks of XML with `write`, then call `close`. */
@@ -114,6 +147,7 @@ export class BookParser {
   readonly #prices: Price[] = [];
   readonly #budgets: Budget[] = [];
   #defaultBudgetId: string | null = null;
+  #naturalBudgetSigns = false;
   #lastEntered = 0;
   readonly #counts = new Map<string, number>();
 
@@ -146,11 +180,12 @@ export class BookParser {
         if (!known.has(s.accountId)) throw new GnucashError('corrupt', `Transaction ${t.id} uses an unknown account`);
       }
     }
+    const types = new Map(this.#accounts.map((a) => [a.id, a.type]));
     return {
       accounts: this.#accounts,
       transactions: this.#transactions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
       prices: this.#prices,
-      budgets: this.#budgets,
+      budgets: this.#naturalBudgetSigns ? this.#budgets : this.#budgets.map((b) => withNaturalSigns(b, types)),
       defaultBudgetId: this.#defaultBudgetId,
       lastEntered: this.#lastEntered,
     };
@@ -201,6 +236,7 @@ export class BookParser {
       }
       case 'book:slots':
         this.#defaultBudgetId = slot(slot(slot(e, 'options'), 'Budgeting'), 'Default Budget')?.text.trim() || null;
+        this.#naturalBudgetSigns = slot(slot(e, 'features'), 'Use natural signs in budget amounts') !== undefined;
         break;
       case 'gnc:count-data': this.#counts.set(e.attributes['cd:type'] ?? '', Number(e.text)); break;
     }

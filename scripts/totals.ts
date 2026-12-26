@@ -9,6 +9,7 @@ import type { Account } from '../src/gnucash/model.ts';
 import { GnucashError } from '../src/gnucash/model.ts';
 import { readGnucash } from '../src/gnucash/read.ts';
 import { balanceTable, type MissingPrice } from '../src/reports/balances.ts';
+import { SECTIONS, budgetOn, computeBudget, figures } from '../src/reports/budget/compute.ts';
 import { computeExpenses } from '../src/reports/expenses/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
@@ -81,6 +82,28 @@ try {
     }
     console.log(`${show(expenses.total)}  TOTAL`);
     missing.push(...expenses.missing);
+  }
+
+  const month = calendar.lastComplete(asOf, 'month');
+  const budget = budgetOn(ledger, month.end);
+  if (budget) {
+    const { periods, lines, missing: unknown } = computeBudget(ledger, budget, asOf);
+    const index = periods.findIndex((p) => p.start <= month.end && month.end <= p.end);
+    for (const [from, to] of [[index, index], [0, index]] as const) {
+      title(`Budget "${budget.name}" from ${periods[from]!.start} to ${periods[to]!.end}`);
+      console.log(['planned', 'actual', 'gap'].map((h) => h.padStart(15)).join(''));
+      for (const section of SECTIONS) {
+        const own = lines.filter((l) => l.section === section);
+        if (own.length === 0) continue;
+        for (const line of own) {
+          const f = figures([line], from, to);
+          console.log(`${[f.planned, f.actual, f.gap].map(show).join('')}  ${name(line.account)}${line.remainder ? ' (rest)' : line.unplanned ? ' (unplanned)' : ''}`);
+        }
+        const f = figures(own, from, to);
+        console.log(`${[f.planned, f.actual, f.gap].map(show).join('')}  TOTAL ${section}`);
+      }
+    }
+    missing.push(...unknown);
   }
 
   if (missing.length > 0) {

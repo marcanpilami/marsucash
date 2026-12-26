@@ -27,6 +27,10 @@ Requires Node 24. The GnuCash file must be in XML format (the default), compress
   deduced from the closing entries, or else from the end of the active budget (or of the budget ending
   last), repeated every year, or else are calendar years. `npm run totals` prints the result.
 
+- Budget: the one covering the period shown, the active one first. Accounts are compared at the level where
+  amounts were typed in. If both a group and some of its accounts have amounts, the group shows what remains.
+  Loans and savings are the change of their accounts, with shares at their purchase cost.
+
 ## Cache
 
 The original file and the parsed book are kept in IndexedDB, on the device only. After changing the

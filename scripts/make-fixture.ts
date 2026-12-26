@@ -99,16 +99,27 @@ const prices = [
   price(VOD, GBP, '2025-03-10 10:59:00 +0000', '4/5'),
 ];
 
-const budget = (name: string, start: string, periods: number, unit: string, mult = 1) =>
+const frame = (key: string, content: string) => `<slot><slot:key>${key}</slot:key><slot:value type="frame">${content}</slot:value></slot>`;
+const budget = (name: string, start: string, periods: number, unit: string, mult = 1, amounts: Record<string, number[]> = {}) =>
   `<gnc:budget version="2.0.0"><bgt:id type="guid">${guid(name)}</bgt:id><bgt:name>${name}</bgt:name><bgt:num-periods>${periods}</bgt:num-periods>
-<bgt:recurrence version="1.0.0"><recurrence:mult>${mult}</recurrence:mult><recurrence:period_type>${unit}</recurrence:period_type><recurrence:start><gdate>${start}</gdate></recurrence:start></bgt:recurrence></gnc:budget>`;
+<bgt:recurrence version="1.0.0"><recurrence:mult>${mult}</recurrence:mult><recurrence:period_type>${unit}</recurrence:period_type><recurrence:start><gdate>${start}</gdate></recurrence:start></bgt:recurrence>
+<bgt:slots>${Object.entries(amounts).map(([name, values]) => frame(guid(name), values.map((v, i) => `<slot><slot:key>${i}</slot:key><slot:value type="numeric">${cents(v)}</slot:value></slot>`).join(''))).join('\n')}</bgt:slots></gnc:budget>`;
+const monthly = (amount: number) => Array<number>(12).fill(amount);
 const budgets = [
-  budget('Budget 2026', '2026-01-01', 12, 'month'),
+  budget('Budget 2026', '2026-01-01', 12, 'month', 1, {
+    [salaire]: monthly(-3000),
+    // The group includes the interest: 200 a month are left for the rest of it
+    [logement]: monthly(500),
+    [interets]: monthly(300),
+    [alimentation]: monthly(380),
+    [emprunt]: monthly(600),
+    [livret]: [0, 0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, 1000],
+  }),
   budget('Essai trimestriel', '2026-07-01', 4, 'month', 3),
   budget('Essai hebdomadaire', '2026-01-05', 4, 'week'),
 ];
-const frame = (key: string, content: string) => `<slot><slot:key>${key}</slot:key><slot:value type="frame">${content}</slot:value></slot>`;
 const options = frame('options', frame('Budgeting', `<slot><slot:key>Default Budget</slot:key><slot:value type="guid">${guid('Budget 2026')}</slot:value></slot>`));
+const features = frame('features', '<slot><slot:key>Use natural signs in budget amounts</slot:key><slot:value type="string">Natural signs</slot:value></slot>');
 
 const count = (type: string, n: number) => `<gnc:count-data cd:type="${type}">${n}</gnc:count-data>`;
 const namespaces = ['gnc', 'act', 'book', 'cd', 'cmdty', 'price', 'slot', 'split', 'trn', 'ts', 'sx', 'bgt', 'recurrence']
@@ -123,7 +134,7 @@ const xml = `<?xml version="1.0" encoding="utf-8" ?>
 ${count('book', 1)}
 <gnc:book version="2.0.0">
 <book:id type="guid">${guid('book')}</book:id>
-<book:slots>${options}</book:slots>
+<book:slots>${options}${features}</book:slots>
 ${count('account', accounts.length)}${count('transaction', transactions.length)}${count('price', prices.length)}
 <gnc:pricedb version="1">${prices.join('\n')}</gnc:pricedb>
 ${accounts.join('\n')}

@@ -20,6 +20,8 @@ export function t(key: MessageKey, values: Record<string, string> = {}): string 
 const euros = { style: 'currency', currency: 'EUR' } as const;
 const moneyFormat = new Intl.NumberFormat(locale, euros);
 const changeFormat = new Intl.NumberFormat(locale, { ...euros, signDisplay: 'exceptZero' });
+const wholeFormat = new Intl.NumberFormat(locale, { ...euros, maximumFractionDigits: 0 });
+const wholeChangeFormat = new Intl.NumberFormat(locale, { ...euros, maximumFractionDigits: 0, signDisplay: 'exceptZero' });
 const compactFormat = new Intl.NumberFormat(locale, { ...euros, notation: 'compact', maximumFractionDigits: 1 });
 const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
 const quantityFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
@@ -27,6 +29,9 @@ const quantityFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 
 export const formatMoney = (amount: Fraction): string => moneyFormat.format(toNumber(amount));
 /** With an explicit sign. */
 export const formatChange = (amount: Fraction): string => changeFormat.format(toNumber(amount));
+/** Without cents, to compare amounts at a glance. */
+export const formatWhole = (amount: Fraction): string => wholeFormat.format(toNumber(amount, 0));
+export const formatWholeChange = (amount: Fraction): string => wholeChangeFormat.format(toNumber(amount, 0));
 export const formatPercent = (ratio: number): string => percentFormat.format(ratio);
 /** For chart axes. */
 export const formatCompact = (amount: number): string => compactFormat.format(amount);

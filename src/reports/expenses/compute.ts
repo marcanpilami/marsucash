@@ -34,7 +34,8 @@ export interface Expenses {
 
 const byTotal = (a: { total: Fraction }, b: { total: Fraction }) => compare(b.total, a.total);
 
-function toBase(ledger: Ledger, account: Account, { transaction, split }: Entry): Fraction | undefined {
+/** An operation of an income, expense or other account, in the base currency. */
+export function toBase(ledger: Ledger, account: Account, { transaction, split }: Entry): Fraction | undefined {
   if (account.commodity === ledger.prices.base) return split.quantity;
   // When the transaction itself is in the base currency, it holds the exact amount.
   if (transaction.currency === ledger.prices.base) return split.value;

@@ -48,10 +48,22 @@ export interface Budget {
   readonly start: Day;
   /** Last day of its last period. */
   readonly end: Day;
+  /** First day of each period. */
+  readonly starts: readonly Day[];
+  readonly amounts: readonly BudgetAmounts[];
+}
+
+export interface BudgetAmounts {
+  readonly accountId: string;
+  /**
+   * One per period, null where nothing was typed in. Signed as in the accounts: income is negative, and
+   * paying back a loan is positive. In the currency of the account, or of its parent for shares.
+   */
+  readonly values: readonly (Fraction | null)[];
 }
 
 /** Increase it whenever `Book` changes: cached books are then rebuilt from the original file. */
-export const BOOK_VERSION = 2;
+export const BOOK_VERSION = 3;
 
 /** Everything the reports need from a GnuCash file. Plain data only: it goes through workers and IndexedDB. */
 export interface Book {

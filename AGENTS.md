@@ -29,6 +29,9 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - The report date (now, or the end of an accounting period) is the same control in every report. A report that
   needs something finer, such as the month of the expenses, adds its own control below it.
 - Icon: a bill caught by a spotted tail, a wink at the Marsupilami. `public/icon.svg` is the source of the PNG files.
+- Budget: loans and savings are rough estimates for the user, so their gaps have no color. Overruns under 10 € are
+  put together. Irregular expenses are planned in their own period: nothing is spread over the year.
+- Budget signs in the file: natural since GnuCash 4 (a feature flag tells), guessed as GnuCash does before that.
 - Phones have no hover: touching a graph updates the legend below it instead of opening a popup.
 
 ## Known limits

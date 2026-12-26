@@ -4,7 +4,7 @@ import { addDays, addMonths } from '../src/core/dates.ts';
 import type { Budget } from '../src/gnucash/model.ts';
 import { book, transaction } from './helpers.ts';
 
-const budget = (id: string, start: string, end: string): Budget => ({ id, name: id, start, end });
+const budget = (id: string, start: string, end: string): Budget => ({ id, name: id, start, end, starts: [], amounts: [] });
 const calendar = (days: string[], options: { closings?: string[]; budgets?: Budget[]; active?: string } = {}) =>
   new Calendar({
     ...book([], [
