@@ -3,6 +3,9 @@ export const fr = {
   'app.title': 'Marsucash',
   'app.loading': 'Chargement…',
 
+  'update.ready': 'Une nouvelle version est prête.',
+  'update.reload': 'Recharger',
+
   'date.label': 'Date du rapport',
   'date.now': 'Maintenant',
   'date.past': 'Vous consultez une date passée.',
@@ -14,6 +17,8 @@ export const fr = {
   'import.empty.title': 'Aucun fichier pour le moment',
   'import.empty.text':
     'Choisissez votre fichier GnuCash, par exemple dans OneDrive. Il est lu et conservé sur cet appareil uniquement.',
+  'import.empty.install':
+    'Pour une utilisation régulière, ajoutez d’abord l’app à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), et choisissez le fichier dans l’app installée : elle ne partage pas ses données avec Safari.',
   'import.status': 'Fichier du {file} · dernière opération le {last}',
   'import.older.title': 'Ce fichier semble plus ancien',
   'import.older.text':

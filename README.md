@@ -3,7 +3,7 @@
 Read-only GnuCash reports in the browser, made for the iPhone. The accounting file is opened and
 parsed on the device: it is never sent anywhere, and must never be committed here.
 
-Status: all the reports of the first version are done. Offline use and publishing come next.
+Status: the first version is complete, but not published yet.
 
 | Command | |
 |---|---|
@@ -29,6 +29,12 @@ Requires Node 24. The GnuCash file must be in XML format (the default), compress
 
 The original file and the parsed book are kept in IndexedDB, on the device only. After changing the
 `Book` type or the parser, increase `BOOK_VERSION`: the book is then rebuilt from the cached file.
+
+## Offline use and updates
+
+A service worker keeps the app on the device. It only exists in the build: use `npm run build` then
+`npm run preview` to try it. A new version is downloaded in the background, then waits for a tap.
+On iOS, the app on the home screen and Safari do not share their data: import the file in the former.
 
 ## Adding a report
 

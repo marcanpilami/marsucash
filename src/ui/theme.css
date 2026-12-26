@@ -1,6 +1,8 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Clear of the notch when the phone is held sideways */
+  --side: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
   --page: light-dark(#f9f9f9, #0b0b0b);
   --surface: light-dark(#ffffff, #191919);
   --ink: light-dark(#191919, #efefef);

@@ -6,6 +6,7 @@
   import { GnucashError } from '../gnucash/model.ts';
   import { readInWorker } from '../gnucash/read-in-worker.ts';
   import { formatDay, formatInstant, t } from '../i18n/index.ts';
+  import UpdateNotice from './UpdateNotice.svelte';
   import { reports } from '../reports/index.ts';
   import type { Library } from '../storage/library.ts';
   import { isOlder, load, save } from '../storage/library.ts';
@@ -79,6 +80,9 @@
     }
   }
 
+  /** Only iOS has this property. It is true once opened from the home screen. */
+  const inSafari = (navigator as { standalone?: boolean }).standalone === false;
+
   // Addresses such as "#/treasury" need nothing from the server.
   let hash = $state(location.hash);
   const report = $derived(reports.find((r) => hash === `#/${r.id}`) ?? reports[0]!);
@@ -120,6 +124,7 @@
 {/if}
 
 <main>
+  <UpdateNotice />
   {#if error}
     <div class="card notice" role="alert">
       <p>⚠ {error}</p>
@@ -160,6 +165,7 @@
     <section class="card notice">
       <h2>{t('import.empty.title')}</h2>
       <p>{t('import.empty.text')}</p>
+      {#if inSafari}<p class="soft">{t('import.empty.install')}</p>{/if}
       {@render picker(t('import.choose'))}
     </section>
   {/if}
@@ -171,10 +177,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0;
+    padding: calc(0.75rem + env(safe-area-inset-top)) var(--side) 0;
   }
   /* Scrolls sideways, so that reports can be added without running out of room */
-  nav { display: flex; gap: 0.5rem; max-width: 42rem; margin: 0 auto; padding: 0.75rem 1rem 0; overflow-x: auto; scrollbar-width: none; }
+  nav { display: flex; gap: 0.5rem; max-width: 42rem; margin: 0 auto; padding: 0.75rem var(--side) 0; overflow-x: auto; scrollbar-width: none; }
   nav a {
     display: flex;
     align-items: center;
@@ -189,7 +195,7 @@
   }
   nav a[aria-current] { background: var(--ink); color: var(--surface); font-weight: 600; }
   h1 { font-size: 1.25rem; }
-  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem var(--side) calc(1rem + env(safe-area-inset-bottom)); }
   .status { font-size: 0.8125rem; }
   .notice { display: grid; gap: 0.75rem; justify-items: start; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
