@@ -1,4 +1,4 @@
-import type { Period } from '../../core/calendar.ts';
+import type { Granularity, Period } from '../../core/calendar.ts';
 import type { Day } from '../../core/dates.ts';
 import type { Fraction } from '../../core/fraction.ts';
 import { ZERO, add, compare, neg, sum } from '../../core/fraction.ts';
@@ -78,8 +78,30 @@ export function computeOperations(ledger: Ledger, kind: Kind, period: Period): O
   return { period, groups: result, total: result.reduce((t, g) => add(t, g.total), sum([])), missing };
 }
 
-/** The months of the accounting period running on that day, up to that day. */
-export function monthsOfYear({ calendar }: Ledger, asOf: Day): Period[] {
+/** A division of a longer period, up to the same day. */
+export interface Parts {
+  readonly periods: readonly Period[];
+  readonly granularity: Granularity;
+  /** Key of the one to show first: the last one that is over. */
+  readonly first: string;
+}
+
+/** The accounting period running on that day, by month. */
+export const yearByMonth = (ledger: Ledger, asOf: Day): { period: Period; parts: Parts } => ({
+  period: ledger.calendar.current(asOf, 'year'),
+  parts: { periods: monthsOfYear(ledger, asOf), granularity: 'month', first: ledger.calendar.lastComplete(asOf, 'month').key },
+});
+
+/** Everything up to that day, by accounting period. */
+export function historyByYear({ calendar }: Ledger, asOf: Day): { period: Period; parts: Parts } {
+  const periods = calendar.allPeriods(asOf, 'year');
+  return {
+    period: { ...periods.at(-1)!, start: periods[0]!.start },
+    parts: { periods, granularity: 'year', first: calendar.lastComplete(asOf, 'year').key },
+  };
+}
+
+function monthsOfYear({ calendar }: Ledger, asOf: Day): Period[] {
   const { start } = calendar.current(asOf, 'year');
   const months = [calendar.current(asOf, 'month')];
   while (months[0]!.start > start) months.unshift(calendar.previous(months[0]!, 'month'));

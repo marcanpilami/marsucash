@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
-import { computeOperations, monthsOfYear, totalsByPeriod } from '../src/reports/operations/compute.ts';
+import { computeOperations, historyByYear, totalsByPeriod, yearByMonth } from '../src/reports/operations/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { classifyAccounts, computeValuation } from '../src/reports/valuation/compute.ts';
@@ -127,7 +127,7 @@ describe('income', () => {
 describe('operations by month', () => {
   const amounts = (kind: 'income' | 'expense', asOf: string) => {
     const { groups } = computeOperations(ledger, kind, ledger.calendar.current(asOf, 'year'));
-    const months = monthsOfYear(ledger, asOf);
+    const months = yearByMonth(ledger, asOf).parts.periods;
     return { keys: months.map((m) => m.key), totals: Object.fromEntries(groups.map((g) => [g.account.name, numbers(totalsByPeriod([g], months))])) };
   };
   it('divides the year so far', () => {
@@ -142,6 +142,23 @@ describe('operations by month', () => {
   it('follows accounting periods, not calendar years', () => {
     const shifted = new Ledger({ ...ledger.book, transactions: ledger.book.transactions.map((t) => ({ ...t, closing: false })),
       budgets: [{ id: 'b', name: 'b', start: '2026-07-01', end: '2027-06-30', starts: [], amounts: [] }] });
-    expect(monthsOfYear(shifted, AS_OF).map((m) => m.key)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+    expect(yearByMonth(shifted, AS_OF).parts.periods.map((m) => m.key)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  });
+});
+
+describe('operations of the whole history', () => {
+  it('are divided by accounting period', () => {
+    const { period, parts } = historyByYear(ledger, AS_OF);
+    expect([period.start, period.end, parts.first]).toEqual(['2025-01-01', AS_OF, '2025-12-31']);
+    const { groups, total } = computeOperations(ledger, 'expense', period);
+    expect(Object.fromEntries(groups.map((g) => [g.account.name, numbers(totalsByPeriod([g], parts.periods))]))).toEqual({
+      Logement: [4800, 4700], Alimentation: [4872, 4350], 'Frais bancaires': [5, 0],
+    });
+    expect(toNumber(total)).toBe(9677 + 9050);
+  });
+  it('stop at the report date', () => {
+    const { period, parts } = historyByYear(ledger, '2025-12-31');
+    expect(parts.periods.map((p) => p.label)).toEqual(['2025']);
+    expect(toNumber(computeOperations(ledger, 'income', period).total)).toBe(36000);
   });
 });

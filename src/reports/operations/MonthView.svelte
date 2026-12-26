@@ -27,4 +27,4 @@
   onchoose={(key) => (chosen = { asOf, key })}
 />
 
-<Operations {ledger} {kind} period={month} granularity="month" />
+<Operations {ledger} {kind} period={month} title={formatMonth(month.key)} />
