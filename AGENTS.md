@@ -7,8 +7,8 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - Talk to the user in French. Code, comments and documentation are in English, interface texts in French
   (`src/i18n/fr.ts`), ready for an English version.
 - Commit messages: a single line, no body, no co-author or other trailer.
-- Commit when asked. Never push or publish without explicit agreement.
-- Commit with the GitHub `noreply` address set in the local Git configuration: the repository will be public.
+- Commit when asked. Never push without explicit agreement: a push to `master` updates the public site.
+- Commit with the GitHub `noreply` address set in the local Git configuration: the repository is public.
 - Never commit real accounting data or amounts. Tests use fictional data, with expected amounts worked out
   by hand, not copied from the output.
 - Before a commit, `npm run check`, `npm test` and `npm run build` must pass. Check interface changes in
@@ -39,6 +39,5 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 
 ## Next
 
-Tested on a real iPhone: file picker, touch, cache, home screen. Next, publish: public GitHub repository, with Pages
-set to deploy from GitHub Actions (`.github/workflows/deploy.yml`, never run yet). Then test offline use, which
-needs HTTPS.
+Published on GitHub Pages. Import, reports and offline use were tested on the site in WebKit and Chromium. Still to
+confirm on the real iPhone: offline use of the app installed from the site.

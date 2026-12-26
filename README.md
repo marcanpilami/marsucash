@@ -3,7 +3,10 @@
 Read-only GnuCash reports in the browser, made for the iPhone. The accounting file is opened and
 parsed on the device: it is never sent anywhere, and must never be committed here.
 
-Status: the first version is complete, but not published yet.
+Use it at <https://marcanpilami.github.io/marsucash/>. On an iPhone, open it in Safari, add it to the home
+screen, then import the file from that icon. It works offline afterwards.
+
+Every push to `master` runs the tests, then updates the site (`.github/workflows/deploy.yml`).
 
 | Command | |
 |---|---|
