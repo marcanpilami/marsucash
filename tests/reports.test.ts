@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
-import { computeExpenses } from '../src/reports/expenses/compute.ts';
+import { computeOperations, monthsOfYear, totalsByPeriod } from '../src/reports/operations/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { classifyAccounts, computeValuation } from '../src/reports/valuation/compute.ts';
@@ -86,7 +86,7 @@ describe('a past accounting period', () => {
 describe('expenses', () => {
   const summary = (start: string, granularity: 'month' | 'year', end?: string) => {
     const p = ledger.calendar.periodOf(start, granularity);
-    const e = computeExpenses(ledger, end ? { ...p, end } : p);
+    const e = computeOperations(ledger, 'expense', end ? { ...p, end } : p);
     return [...e.groups.map((g) => [g.account.name, toNumber(g.total)]), ['total', toNumber(e.total)]];
   };
   it('deducts refunds', () => {
@@ -104,6 +104,44 @@ describe('expenses', () => {
       [account('bank', 'BANK'), account('exp', 'EXPENSE', 'GBP')],
       [transaction('2026-01-01', 'EUR', ['exp', '1234/100', '10/1'], ['bank', '-1234/100'])],
     ));
-    expect(toNumber(computeExpenses(other, other.calendar.periodOf('2026-01-01', 'month')).total)).toBe(12.34);
+    expect(toNumber(computeOperations(other, 'expense', other.calendar.periodOf('2026-01-01', 'month')).total)).toBe(12.34);
+  });
+});
+
+describe('income', () => {
+  const groups = (l: Ledger, start: string, granularity: 'month' | 'year') =>
+    computeOperations(l, 'income', l.calendar.periodOf(start, granularity)).groups.map((g) => [g.account.name, toNumber(g.total)]);
+  it('is positive, and ignores the year-end closing', () => {
+    expect(groups(ledger, '2026-11-01', 'month')).toEqual([['Salaire', 3000]]);
+    expect(groups(ledger, '2025-01-01', 'year')).toEqual([['Salaire', 36000]]);
+  });
+  it('deducts what was paid back', () => {
+    const other = new Ledger(book(
+      [account('bank', 'BANK'), account('all', 'INCOME'), account('pay', 'INCOME', 'EUR', 'all'), account('interest', 'INCOME', 'EUR', 'all')],
+      [transaction('2026-01-05', 'EUR', ['pay', '-1000'], ['interest', '-20'], ['bank', '1020']), transaction('2026-01-20', 'EUR', ['pay', '100'], ['bank', '-100'])],
+    ));
+    expect(groups(other, '2026-01-01', 'month')).toEqual([['pay', 900], ['interest', 20]]);
+  });
+});
+
+describe('operations by month', () => {
+  const amounts = (kind: 'income' | 'expense', asOf: string) => {
+    const { groups } = computeOperations(ledger, kind, ledger.calendar.current(asOf, 'year'));
+    const months = monthsOfYear(ledger, asOf);
+    return { keys: months.map((m) => m.key), totals: Object.fromEntries(groups.map((g) => [g.account.name, numbers(totalsByPeriod([g], months))])) };
+  };
+  it('divides the year so far', () => {
+    const { keys, totals } = amounts('expense', AS_OF);
+    expect([keys.length, keys[0], keys.at(-1)]).toEqual([12, '2026-01', '2026-12']);
+    expect(totals).toEqual({
+      Logement: [...Array(11).fill(400), 300],
+      Alimentation: [...Array(10).fill(400), 350, 0],
+    });
+    expect(amounts('income', '2026-03-31').totals).toEqual({ Salaire: [3000, 3000, 3000] });
+  });
+  it('follows accounting periods, not calendar years', () => {
+    const shifted = new Ledger({ ...ledger.book, transactions: ledger.book.transactions.map((t) => ({ ...t, closing: false })),
+      budgets: [{ id: 'b', name: 'b', start: '2026-07-01', end: '2027-06-30', starts: [], amounts: [] }] });
+    expect(monthsOfYear(shifted, AS_OF).map((m) => m.key)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
   });
 });

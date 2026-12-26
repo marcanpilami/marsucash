@@ -5,8 +5,8 @@ import { ZERO, add, compare, fraction, isZero, neg, sub, sum } from '../../core/
 import type { Ledger } from '../../core/ledger.ts';
 import type { Account, AccountType, Budget } from '../../gnucash/model.ts';
 import type { MissingPrice } from '../balances.ts';
-import type { ExpenseLine } from '../expenses/compute.ts';
-import { toBase } from '../expenses/compute.ts';
+import type { Operation } from '../operations/compute.ts';
+import { toBase } from '../operations/compute.ts';
 
 export const SECTIONS = ['income', 'expense', 'loan', 'saving'] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -38,7 +38,7 @@ export interface BudgetLine {
   readonly planned: readonly Fraction[];
   /** One per period too. Zero for those to come. */
   readonly actual: readonly Fraction[];
-  readonly entries: readonly (readonly ExpenseLine[])[];
+  readonly entries: readonly (readonly Operation[])[];
 }
 
 export interface BudgetReport {
@@ -120,8 +120,8 @@ export function computeBudget(ledger: Ledger, budget: Budget, asOf: Day): Budget
     return first < 0 ? a : path[first]!;
   }
 
-  const entries = new Map<Account, ExpenseLine[][]>();
-  const empty = () => periods.map((): ExpenseLine[] => []);
+  const entries = new Map<Account, Operation[][]>();
+  const empty = () => periods.map((): Operation[] => []);
   for (const a of lineAccounts) entries.set(a, empty());
   for (const account of ledger.book.accounts) {
     const own = lineOf(account);

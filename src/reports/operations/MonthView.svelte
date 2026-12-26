@@ -4,9 +4,10 @@
   import { formatMonth, t } from '../../i18n/index.ts';
   import Stepper from '../../ui/Stepper.svelte';
   import { periodName } from '../../ui/period-axis.ts';
-  import Expenses from './Expenses.svelte';
+  import type { Kind } from './compute.ts';
+  import Operations from './Operations.svelte';
 
-  const { ledger, asOf }: { ledger: Ledger; asOf: Day } = $props();
+  const { ledger, asOf, kind }: { ledger: Ledger; asOf: Day; kind: Kind } = $props();
 
   /** Latest first, up to the report date. */
   const months = $derived(ledger.calendar.allPeriods(asOf, 'month').reverse());
@@ -18,12 +19,12 @@
 </script>
 
 <Stepper
-  label={t('expenses.month')}
-  previous={t('expenses.previousMonth')}
-  next={t('expenses.nextMonth')}
+  label={t('operations.month')}
+  previous={t('operations.previousMonth')}
+  next={t('operations.nextMonth')}
   options={months.map((m) => ({ key: m.key, group: m.key.slice(0, 4), label: m.running ? periodName(m, 'month') : formatMonth(m.key) }))}
   value={month.key}
   onchoose={(key) => (chosen = { asOf, key })}
 />
 
-<Expenses {ledger} period={month} granularity="month" />
+<Operations {ledger} {kind} period={month} granularity="month" />

@@ -103,7 +103,7 @@
     {#each line.entries[selected]!.toReversed() as { transaction, split, amount } (split)}
       <li>
         <span class="name">
-          {transaction.description || split.memo || t('expenses.noDescription')}<br />
+          {transaction.description || split.memo || t('operations.noDescription')}<br />
           <small class="soft">{formatDay(transaction.date)}{split.accountId === line.account.id ? '' : ` · ${accountName(split.accountId)}`}</small>
         </span>
         <span class="amount">{formatMoney(amount)}</span>

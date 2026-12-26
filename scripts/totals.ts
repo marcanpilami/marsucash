@@ -10,7 +10,7 @@ import { GnucashError } from '../src/gnucash/model.ts';
 import { readGnucash } from '../src/gnucash/read.ts';
 import { balanceTable, type MissingPrice } from '../src/reports/balances.ts';
 import { SECTIONS, budgetOn, computeBudget, figures } from '../src/reports/budget/compute.ts';
-import { computeExpenses } from '../src/reports/expenses/compute.ts';
+import { computeOperations } from '../src/reports/operations/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { computeFlows } from '../src/reports/treasury/flows.ts';
@@ -73,15 +73,15 @@ try {
   const overview = computeOverview(ledger, asOf, 12);
   overview.months.forEach((m, i) => console.log(`${m.label.padEnd(10)}${show(overview.changes[i]!)}`));
 
-  for (const period of [calendar.lastComplete(asOf, 'month'), calendar.current(asOf, 'year')]) {
-    const expenses = computeExpenses(ledger, period);
-    title(`Expenses from ${period.start} to ${period.end}`);
-    for (const g of expenses.groups) {
+  for (const kind of ['income', 'expense'] as const) for (const period of [calendar.lastComplete(asOf, 'month'), calendar.current(asOf, 'year')]) {
+    const operations = computeOperations(ledger, kind, period);
+    title(`${kind === 'income' ? 'Income' : 'Expenses'} from ${period.start} to ${period.end}`);
+    for (const g of operations.groups) {
       console.log(`${show(g.total)}  ${g.account.name}`);
       for (const a of g.accounts) if (a.account !== g.account) console.log(`${' '.repeat(4)}${show(a.total)}  ${name(a.account)}`);
     }
-    console.log(`${show(expenses.total)}  TOTAL`);
-    missing.push(...expenses.missing);
+    console.log(`${show(operations.total)}  TOTAL`);
+    missing.push(...operations.missing);
   }
 
   const month = calendar.lastComplete(asOf, 'month');

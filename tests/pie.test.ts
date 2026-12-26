@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
-import { computeExpenses } from '../src/reports/expenses/compute.ts';
-import { mainGroups, toPie } from '../src/reports/expenses/pie.ts';
+import { computeOperations } from '../src/reports/operations/compute.ts';
+import { mainGroups, toPie } from '../src/reports/operations/pie.ts';
 import { account, book, transaction } from './helpers.ts';
 
 const NAMES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
@@ -16,8 +16,8 @@ function pies(january: number[], february: number[]) {
     [month('2026-01-10', january), month('2026-02-10', february)],
   ));
   return ['2026-01-01', '2026-02-01'].map((day) => {
-    const { groups } = computeExpenses(ledger, ledger.calendar.periodOf(day, 'month'));
-    const { slices, colors, excluded } = toPie(groups, mainGroups(ledger));
+    const { groups } = computeOperations(ledger, 'expense', ledger.calendar.periodOf(day, 'month'));
+    const { slices, colors, excluded } = toPie(groups, mainGroups(ledger, 'expense'));
     return {
       slices: slices.map((s) => [s.account?.name ?? null, toNumber(s.total)]),
       colors: Object.fromEntries([...colors].map(([a, c]) => [a.name, c])),

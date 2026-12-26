@@ -7,28 +7,47 @@
   import { toNumber } from '../../core/fraction.ts';
   import type { Ledger } from '../../core/ledger.ts';
   import { formatDay, formatMoney, formatPercent, formatPeriod, t } from '../../i18n/index.ts';
+  import type { EvolutionSeries } from '../../ui/Evolution.svelte';
+  import Evolution from '../../ui/Evolution.svelte';
   import MissingPrices from '../../ui/MissingPrices.svelte';
   import Segmented from '../../ui/Segmented.svelte';
-  import type { AccountExpenses } from './compute.ts';
-  import { computeExpenses } from './compute.ts';
+  import type { AccountOperations, Kind } from './compute.ts';
+  import { computeOperations, totalsByPeriod } from './compute.ts';
   import { mainGroups, toPie } from './pie.ts';
   import type { PieItem } from './PieChart.svelte';
   import PieChart from './PieChart.svelte';
 
-  const { ledger, period, granularity }: { ledger: Ledger; period: Period; granularity: Granularity } = $props();
+  interface Props {
+    ledger: Ledger;
+    kind: Kind;
+    period: Period;
+    granularity: Granularity;
+    /** Divides the period, for a graph over time. */
+    months?: readonly Period[];
+    /** Month to show first in this graph. */
+    firstMonth?: string;
+  }
+  const { ledger, kind, period, granularity, months, firstMonth = '' }: Props = $props();
 
-  const expenses = $derived(computeExpenses(ledger, period));
-  const total = $derived(toNumber(expenses.total));
+  const operations = $derived(computeOperations(ledger, kind, period));
+  const total = $derived(toNumber(operations.total));
   /** Groups are sorted: the first one is the largest. */
-  const largest = $derived(expenses.groups[0] ? toNumber(expenses.groups[0].total) : 0);
+  const largest = $derived(operations.groups[0] ? toNumber(operations.groups[0].total) : 0);
 
   const DISPLAY_KEY = 'expenses.display';
-  let display = $state<'bars' | 'pie'>(localStorage.getItem(DISPLAY_KEY) === 'pie' ? 'pie' : 'bars');
-  $effect(() => localStorage.setItem(DISPLAY_KEY, display));
+  type Display = 'bars' | 'pie' | 'months';
+  const displays = $derived<Display[]>(months ? ['bars', 'pie', 'months'] : ['bars', 'pie']);
+  /** Remembered for all these reports. One without months falls back on the bars. */
+  let preferredDisplay = $state(localStorage.getItem(DISPLAY_KEY));
+  const display = $derived(displays.find((d) => d === preferredDisplay) ?? 'bars');
+  function show(value: Display) {
+    preferredDisplay = value;
+    localStorage.setItem(DISPLAY_KEY, value);
+  }
 
   const OTHERS = 'others';
-  const preferred = $derived(mainGroups(ledger));
-  const pie = $derived(toPie(expenses.groups, preferred));
+  const preferred = $derived(mainGroups(ledger, kind));
+  const pie = $derived(toPie(operations.groups, preferred));
   const colorOf = (group: Account | null) => {
     const color = group && pie.colors.get(group);
     return color ? (`series-${color}` as keyof Colors) : 'axis';
@@ -36,11 +55,26 @@
   /** Null when the group is not drawn at all. */
   const sliceOf = ({ account, total }: { account: Account; total: Fraction }) =>
     total.n <= 0n ? null : pie.colors.has(account) ? account.id : OTHERS;
-  const rows = $derived(expenses.groups.map((g) => ({ ...g, slice: sliceOf(g) })));
+  const rows = $derived(operations.groups.map((g) => ({ ...g, slice: sliceOf(g) })));
   const items = $derived(pie.slices.map(({ account, total }): PieItem => ({
-    id: account?.id ?? OTHERS, name: account?.name ?? t('expenses.others'), color: colorOf(account), total,
+    id: account?.id ?? OTHERS, name: account?.name ?? t('operations.others'), color: colorOf(account), total,
   })));
   let active = $state<string | null>(null);
+
+  /** The groups of the pie, in the same colors. Those that it cannot draw are with the others. */
+  const series = $derived.by((): EvolutionSeries[] => {
+    if (!months) return [];
+    const others = operations.groups.filter((g) => !pie.colors.has(g.account));
+    return [
+      ...pie.slices.flatMap(({ account }) => (account ? [{
+        id: account.id, name: account.name, color: pie.colors.get(account)!,
+        values: totalsByPeriod(operations.groups.filter((g) => g.account === account), months),
+      }] : [])),
+      ...(others.length > 0 ? [{ id: OTHERS, name: t('operations.others'), color: null, values: totalsByPeriod(others, months) }] : []),
+    ];
+  });
+  let chosenMonth = $state<string>();
+  const month = $derived(months?.some((m) => m.key === chosenMonth) ? chosenMonth! : firstMonth);
 
   /** Transactions are only written once opened: there may be thousands of them in a year. */
   const opened = new SvelteSet<string>();
@@ -48,12 +82,12 @@
   const width = (amount: Fraction) => (largest > 0 ? Math.max(0, (toNumber(amount) / largest) * 100) : 0);
 </script>
 
-{#snippet transactions({ lines }: AccountExpenses)}
+{#snippet transactions({ lines }: AccountOperations)}
   <ul>
     {#each lines.toReversed() as { transaction, split, amount } (split)}
       <li>
         <span class="name">
-          {transaction.description || split.memo || t('expenses.noDescription')}<br />
+          {transaction.description || split.memo || t('operations.noDescription')}<br />
           <small class="soft">{formatDay(transaction.date)}{transaction.description && split.memo ? ` · ${split.memo}` : ''}</small>
         </span>
         <span class="amount">{formatMoney(amount)}</span>
@@ -64,26 +98,32 @@
 
 <section class="card">
   <h2 class="soft">{formatPeriod(period, granularity)}</h2>
-  <p class="hero">{formatMoney(expenses.total)}</p>
-  <p class="soft">{t('expenses.between', { start: formatDay(period.start), end: formatDay(period.end) })}</p>
+  <p class="hero">{formatMoney(operations.total)}</p>
+  <p class="soft">{t('operations.between', { start: formatDay(period.start), end: formatDay(period.end) })}</p>
 </section>
 
-<MissingPrices missing={expenses.missing} />
+<MissingPrices missing={operations.missing} />
 
-{#if expenses.groups.length > 0}
+{#if operations.groups.length > 0}
   <Segmented
-    label={t('expenses.display')}
-    options={[{ value: 'bars', label: t('expenses.bars') }, { value: 'pie', label: t('expenses.pie') }]}
-    bind:value={display}
+    label={t('operations.display')}
+    options={displays.map((value) => ({ value, label: t(`operations.${value}`) }))}
+    bind:value={() => display, show}
   />
 {/if}
 
+{#if display === 'months' && months && operations.groups.length > 0}
+<Evolution
+  title={t('operations.months')} periods={months} granularity="month" {series} flow
+  bind:selectedKey={() => month, (key) => (chosenMonth = key)}
+/>
+{:else}
 <section class={['card', { beside: display === 'pie' && items.length > 0 }]}>
   {#if display === 'pie' && items.length > 0}
     <div>
     <PieChart label={formatPeriod(period, granularity)} {items} bind:active />
     {#if pie.excluded.length > 0}
-      <p class="soft note">{t('expenses.pieExcluded', { names: pie.excluded.map((g) => g.account.name).join(', ') })}</p>
+      <p class="soft note">{t('operations.pieExcluded', { names: pie.excluded.map((g) => g.account.name).join(', ') })}</p>
     {/if}
     </div>
   {/if}
@@ -127,10 +167,11 @@
       {/if}
     </details>
   {:else}
-    <p>{t('expenses.none')}</p>
+    <p>{t(`operations.none.${kind}`)}</p>
   {/each}
   </div>
 </section>
+{/if}
 
 <style>
   details + details { border-top: 1px solid var(--grid); }

@@ -44,7 +44,7 @@
       <strong>{formatMoney(current.total)}</strong><br />
       <span class="soft">{formatPercent(toNumber(current.total) / total)}</span>
     {:else}
-      <span class="soft">{t('expenses.pieHint')}</span>
+      <span class="soft">{t('operations.pieHint')}</span>
     {/if}
   </p>
 </div>

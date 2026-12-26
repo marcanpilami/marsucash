@@ -32,6 +32,8 @@
     totalLine?: boolean;
     /** The first period is not shown: it is only the starting point of the changes. */
     baseline?: boolean;
+    /** Amounts belong to their period, such as expenses, instead of being balances at its end. */
+    flow?: boolean;
     /** Adds a second graph with the change of each series. */
     showChanges?: boolean;
     /** For a parent showing something else about the same series and period. */
@@ -39,7 +41,7 @@
     selectedKey?: string;
   }
   let {
-    title, periods: allPeriods, granularity, series: allSeries, totalLine = false, baseline = false, showChanges = false,
+    title, periods: allPeriods, granularity, series: allSeries, totalLine = false, baseline = false, flow = false, showChanges = false,
     hidden = $bindable(new Set()), selectedKey = $bindable(''),
   }: Props = $props();
 
@@ -144,8 +146,10 @@
   <h2 class="soft">{title}</h2>
   <p class="hero">{formatMoney(totals[selected]!)}</p>
   <p>
-    {t('evolution.at', { day: formatDay(periods[selected]!.end) })}
-    {#if change}<br /><span class={tone(change.net)}>{t('evolution.change', { change: formatChange(change.net) })}</span>{:else}<br />&nbsp;{/if}
+    {flow ? periodName(periods[selected]!, granularity) : t('evolution.at', { day: formatDay(periods[selected]!.end) })}
+    {#if !flow}
+      {#if change}<br /><span class={tone(change.net)}>{t('evolution.change', { change: formatChange(change.net) })}</span>{:else}<br />&nbsp;{/if}
+    {/if}
   </p>
 
   <Chart

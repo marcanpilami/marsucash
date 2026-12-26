@@ -3,8 +3,8 @@ import type { Day } from '../core/dates.ts';
 import type { Ledger } from '../core/ledger.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import Budget from './budget/View.svelte';
-import MonthExpenses from './expenses/MonthView.svelte';
-import YearExpenses from './expenses/YearView.svelte';
+import type { Kind } from './operations/compute.ts';
+import Operations from './operations/View.svelte';
 import Overview from './overview/View.svelte';
 import Treasury from './treasury/View.svelte';
 import Valuation from './valuation/View.svelte';
@@ -13,7 +13,9 @@ export interface Report {
   /** Used in the address: "#/treasury". */
   readonly id: string;
   readonly title: MessageKey;
-  readonly View: Component<{ ledger: Ledger; asOf: Day }>;
+  readonly View: Component<{ ledger: Ledger; asOf: Day; kind?: Kind }>;
+  /** For a view shared by income and expenses. */
+  readonly kind?: Kind;
 }
 
 /** In the order of the navigation. The app opens on the first one. */
@@ -22,6 +24,6 @@ export const reports: readonly Report[] = [
   { id: 'treasury', title: 'report.treasury', View: Treasury },
   { id: 'valuation', title: 'report.valuation', View: Valuation },
   { id: 'budget', title: 'report.budget', View: Budget },
-  { id: 'month-expenses', title: 'report.monthExpenses', View: MonthExpenses },
-  { id: 'year-expenses', title: 'report.yearExpenses', View: YearExpenses },
+  { id: 'expenses', title: 'report.expenses', View: Operations, kind: 'expense' },
+  { id: 'income', title: 'report.income', View: Operations, kind: 'income' },
 ];

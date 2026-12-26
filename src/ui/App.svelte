@@ -160,7 +160,8 @@
         <button onclick={() => (chosenDay = '')}>{t('date.back')}</button>
       </div>
     {/if}
-    <report.View {ledger} {asOf} />
+    <!-- Two reports may share the same view -->
+    {#key report.id}<report.View {ledger} {asOf} kind={report.kind} />{/key}
   {:else}
     <section class="card notice">
       <h2>{t('import.empty.title')}</h2>
