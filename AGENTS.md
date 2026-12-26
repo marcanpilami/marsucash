@@ -26,6 +26,9 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - Treasury flows ignore transfers between the accounts shown. Changes of the valuation are by category, so a
   transfer between categories shows on both sides: the user chose this.
 - "Others" groups the smallest items of the period shown. The whole history only decides colors.
+- The report date (now, or the end of an accounting period) is the same control in every report. A report that
+  needs something finer, such as the month of the expenses, adds its own control below it.
+- Icon: a bill caught by a spotted tail, a wink at the Marsupilami. `public/icon.svg` is the source of the PNG files.
 - Phones have no hover: touching a graph updates the legend below it instead of opening a popup.
 
 ## Known limits
@@ -36,6 +39,6 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 
 ## Next
 
-Test on a real iPhone (OneDrive in the file picker, touch), then publish: public GitHub repository, with Pages
+Tested on a real iPhone: file picker, touch, cache, home screen. Next, publish: public GitHub repository, with Pages
 set to deploy from GitHub Actions (`.github/workflows/deploy.yml`, never run yet). Then test offline use, which
 needs HTTPS.

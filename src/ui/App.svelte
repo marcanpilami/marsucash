@@ -172,7 +172,7 @@
 </main>
 
 <style>
-  header, main { max-width: 42rem; margin: 0 auto; }
+  header, main { max-width: var(--width); margin: 0 auto; }
   header {
     display: flex;
     align-items: center;
@@ -180,7 +180,7 @@
     padding: calc(0.75rem + env(safe-area-inset-top)) var(--side) 0;
   }
   /* Scrolls sideways, so that reports can be added without running out of room */
-  nav { display: flex; gap: 0.5rem; max-width: 42rem; margin: 0 auto; padding: 0.75rem var(--side) 0; overflow-x: auto; scrollbar-width: none; }
+  nav { display: flex; gap: 0.5rem; max-width: var(--width); margin: 0 auto; padding: 0.75rem var(--side) 0; overflow-x: auto; scrollbar-width: none; }
   nav a {
     display: flex;
     align-items: center;
@@ -203,8 +203,6 @@
   .button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .date { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 1rem; }
   .past { border: 2px solid var(--accent); }
-  /* 16px at least, or iOS zooms in when the list opens */
-  select { min-height: 44px; padding: 0 0.75rem; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
   .busy { opacity: 0.6; }
   input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 </style>

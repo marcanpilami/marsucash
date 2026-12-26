@@ -87,6 +87,9 @@ export const fr = {
   'flows.other': 'Change et soldes d’ouverture',
   'flows.hint': 'Les virements entre les comptes affichés ne sont pas comptés.',
 
+  'expenses.month': 'Mois affiché',
+  'expenses.previousMonth': 'Mois précédent',
+  'expenses.nextMonth': 'Mois suivant',
   'expenses.display': 'Présentation',
   'expenses.bars': 'Barres',
   'expenses.pie': 'Camembert',

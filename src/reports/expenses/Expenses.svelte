@@ -78,13 +78,16 @@
   />
 {/if}
 
-<section class="card">
+<section class={['card', { beside: display === 'pie' && items.length > 0 }]}>
   {#if display === 'pie' && items.length > 0}
+    <div>
     <PieChart label={formatPeriod(period, granularity)} {items} bind:active />
     {#if pie.excluded.length > 0}
       <p class="soft note">{t('expenses.pieExcluded', { names: pie.excluded.map((g) => g.account.name).join(', ') })}</p>
     {/if}
+    </div>
   {/if}
+  <div>
   {#each rows as { account: group, total: amount, accounts, slice } (group.id)}
     <details ontoggle={(e) => e.currentTarget.open && opened.add(group.id)}>
       <summary
@@ -126,6 +129,7 @@
   {:else}
     <p>{t('expenses.none')}</p>
   {/each}
+  </div>
 </section>
 
 <style>
@@ -141,5 +145,8 @@
   }
   .track { display: block; margin-top: 0.35rem; }
   .bar { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--positive); }
+  @media (min-width: 700px) {
+    .beside { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  }
   .accounts { padding-left: 1.25rem; }
 </style>

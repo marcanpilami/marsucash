@@ -40,7 +40,7 @@ export const periodFrame = (colors: Colors, periods: readonly Period[], granular
 export const barStyle = (colors: Colors, color: keyof Colors, periodCount: number) => ({
   type: 'bar',
   stack: 'total',
-  barMaxWidth: 24,
+  barMaxWidth: 36,
   itemStyle: { color: colors[color], borderColor: colors.surface, borderWidth: periodCount > 12 ? 0.5 : 1 },
   emphasis: { focus: 'series' },
   blur: { itemStyle: { opacity: 0.25 } },

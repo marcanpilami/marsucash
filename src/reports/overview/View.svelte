@@ -137,23 +137,28 @@
 <section class="card">
   <h2>{t('overview.balanceSheet', { day: formatDay(asOf) })}</h2>
 
-  <h3>{t('overview.assets')}</h3>
-  {#each assets as item (item.category)}{@render categoryLine(item)}{/each}
-  <p class="line total">
-    <span class="name">{t('overview.totalAssets')}</span>
-    <strong class="amount">{formatMoney(overview.assets.total)}</strong>
-  </p>
-
-  <h3>{t('overview.liabilities')}</h3>
-  <div class="line equity">
-    <span class="name">{t('overview.equity')}<br /><small class="soft">{t('overview.equityHint')}</small></span>
-    {@render amounts(net.at(-1)!, rows.at(-1)!.change)}
+  <div class="sheet">
+    <div class="side">
+      <h3>{t('overview.assets')}</h3>
+      {#each assets as item (item.category)}{@render categoryLine(item)}{/each}
+      <p class="line total">
+        <span class="name">{t('overview.totalAssets')}</span>
+        <strong class="amount">{formatMoney(overview.assets.total)}</strong>
+      </p>
+    </div>
+    <div class="side">
+      <h3>{t('overview.liabilities')}</h3>
+      <div class="line equity">
+        <span class="name">{t('overview.equity')}<br /><small class="soft">{t('overview.equityHint')}</small></span>
+        {@render amounts(net.at(-1)!, rows.at(-1)!.change)}
+      </div>
+      {#each debts as item (item.category)}{@render categoryLine(item)}{/each}
+      <p class="line total">
+        <span class="name">{t('overview.totalLiabilities')}</span>
+        <strong class="amount">{formatMoney(sum([net.at(-1)!, ...debts.map((d) => d.total)]))}</strong>
+      </p>
+    </div>
   </div>
-  {#each debts as item (item.category)}{@render categoryLine(item)}{/each}
-  <p class="line total">
-    <span class="name">{t('overview.totalLiabilities')}</span>
-    <strong class="amount">{formatMoney(sum([net.at(-1)!, ...debts.map((d) => d.total)]))}</strong>
-  </p>
 </section>
 
 <section class="card">
@@ -183,6 +188,12 @@
 </section>
 
 <style>
+  .side { display: flex; flex-direction: column; }
+  @media (min-width: 700px) {
+    .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    /* Both totals on the same line */
+    .side > .total { margin: auto 0 0; }
+  }
   h3 {
     margin: 1rem 0 0;
     padding-bottom: 0.25rem;
