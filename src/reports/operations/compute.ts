@@ -108,10 +108,13 @@ function monthsOfYear({ calendar }: Ledger, asOf: Day): Period[] {
   return months;
 }
 
-/** Total of some groups for each period, which must follow each other. */
-export function totalsByPeriod(groups: readonly OperationGroup[], periods: readonly Period[]): Fraction[] {
+/** Total of some groups for each period, which must follow each other. `keep` can leave out some of the lines. */
+export function totalsByPeriod(
+  groups: readonly OperationGroup[], periods: readonly Period[], keep: (entry: Entry) => boolean = () => true,
+): Fraction[] {
   const totals = periods.map(() => ZERO);
-  for (const { transaction, amount } of groups.flatMap((g) => g.accounts).flatMap((a) => a.lines)) {
+  for (const { transaction, split, amount } of groups.flatMap((g) => g.accounts).flatMap((a) => a.lines)) {
+    if (!keep({ transaction, split })) continue;
     const i = periods.findLastIndex((p) => p.start <= transaction.date);
     if (i >= 0) totals[i] = add(totals[i]!, amount);
   }

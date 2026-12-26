@@ -28,6 +28,8 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - Two reports on flows, both wanted: in the treasury, money moving in or out of the bank accounts; in "Flux", what
   enters or leaves everything owned, so transfers and investments do not count. The user wants accounts of type
   LIABILITY to be outside in this one: loan capital paid back goes out, money borrowed comes in.
+  Realized gains and losses are left out by their structure (a split of zero shares with the opposite value), never
+  by a list of accounts.
 - "Others" groups the smallest items of the period shown. The whole history only decides colors.
 - The report date (now, or the end of an accounting period) is the same control in every report. A report that
   needs something finer, such as the month of the expenses, adds its own control below it.

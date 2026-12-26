@@ -74,4 +74,22 @@ describe('global flows', () => {
     ));
     expect(global(ledger, '2026-01-31', 'month', 1)).toEqual([[5000, -230, 4770, 0]]);
   });
+  it('leave out the gains and losses of sales, but not taxes, fees or dividends', () => {
+    const accounts = [
+      account('bank', 'BANK'), account('shares', 'STOCK', 'FUND'), account('gains', 'INCOME'), account('dividends', 'INCOME'),
+      account('losses', 'EXPENSE'), account('tax', 'EXPENSE'), account('fees', 'EXPENSE'),
+    ];
+    const months = (...transactions: ReturnType<typeof transaction>[]) => global(new Ledger(book(accounts, transactions)), '2026-04-30', 'month', 4);
+    expect(months(
+      // Gain of 500, with 90 of tax and 10 of fees, in the transaction of the sale
+      transaction('2026-01-05', 'EUR', ['bank', '1400'], ['shares', '-1500', '-10'], ['tax', '90'], ['fees', '10'], ['shares', '500', '0'], ['gains', '-500']),
+      // Loss of 200, with 5 of fees, recorded apart
+      transaction('2026-02-05', 'EUR', ['bank', '795'], ['shares', '-800', '-10'], ['fees', '5']),
+      transaction('2026-02-06', 'EUR', ['shares', '-200', '0'], ['losses', '200']),
+      // Dividend paid in shares
+      transaction('2026-03-05', 'EUR', ['shares', '60', '1'], ['dividends', '-60']),
+      // Capital given back, which lowers the cost, with 20 of tax
+      transaction('2026-04-05', 'EUR', ['bank', '80'], ['tax', '20'], ['shares', '-100', '0']),
+    )).toEqual([[0, -100, -100, 0], [0, -5, -5, 0], [60, 0, 60, 0], [0, -20, -20, 0]]);
+  });
 });
