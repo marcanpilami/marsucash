@@ -58,6 +58,7 @@ export const fr = {
   'report.overview': 'Synthèse',
   'report.treasury': 'Trésorerie',
   'report.valuation': 'Valorisation',
+  'report.flows': 'Flux',
   'report.budget': 'Budget',
   'report.expenses': 'Dépenses',
   'report.income': 'Revenus',
@@ -87,6 +88,10 @@ export const fr = {
   'flows.net': 'Flux net',
   'flows.other': 'Change et soldes d’ouverture',
   'flows.hint': 'Les virements entre les comptes affichés ne sont pas comptés.',
+
+  'globalFlows.title': 'Flux nets, tous comptes confondus',
+  'globalFlows.hint':
+    'Ce qui entre et sort de l’ensemble de vos comptes : revenus, dépenses, emprunts reçus et remboursés. Les virements et les placements ne sont pas des flux.',
 
   'operations.scope': 'Durée affichée',
   'operations.scope.month': 'Mois',

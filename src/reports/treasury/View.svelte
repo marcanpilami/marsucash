@@ -8,7 +8,7 @@
   import RangePicker from '../../ui/RangePicker.svelte';
   import type { Range } from '../periods.ts';
   import { granularityOf, periodsIn, withBaseline } from '../periods.ts';
-  import Flows from './Flows.svelte';
+  import Flows from '../../ui/Flows.svelte';
   import { computeFlows } from './flows.ts';
   import { breakDown, computeTreasury, mainAccounts } from './compute.ts';
 
@@ -45,4 +45,7 @@
   title={t('report.treasury')} periods={shown.periods} baseline={shown.baseline} granularity={granularityOf(range)} {series}
   bind:hidden bind:selectedKey
 />
-<Flows {flows} granularity={granularityOf(range)} bind:selectedKey />
+<Flows
+  title={t('flows.title')} hint={t('flows.hint')}
+  {flows} granularity={granularityOf(range)} bind:selectedKey
+/>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Granularity } from '../src/core/calendar.ts';
 import { toNumber } from '../src/core/fraction.ts';
 import { Ledger } from '../src/core/ledger.ts';
+import { computeGlobalFlows } from '../src/reports/flows/compute.ts';
 import { computeFlows } from '../src/reports/treasury/flows.ts';
 import { account, book, demoLedger, price, transaction } from './helpers.ts';
 
@@ -45,5 +46,32 @@ describe('transfers', () => {
   });
   it('to an account that is not shown are flows', () => {
     expect(flows(ledger, '2026-01-31', 'month', ['b'])).toEqual([130, 0, 130, 0]);
+  });
+});
+
+describe('global flows', () => {
+  const global = (ledger: Ledger, asOf: string, granularity: Granularity, count: number) =>
+    computeGlobalFlows(ledger, ledger.calendar.lastPeriods(asOf, granularity, count)).flows
+      .map((f) => [f.inflow, f.outflow, f.net, f.other].map((x) => toNumber(x)));
+  it('are income, expenses and the capital of the loan', async () => {
+    // A refund of 50 in November is deducted from the expenses
+    expect(global(await demoLedger(), '2026-11-30', 'month', 2)).toEqual([[3000, -1400, 1600, 0], [3000, -1350, 1650, 0]]);
+  });
+  it('ignore opening balances, purchases of shares, exchange rates and the year-end closing', async () => {
+    expect(global(await demoLedger(), '2025-12-31', 'year', 1)).toEqual([[36000, -(9677 + 12 * 600), 19123, 0]]);
+  });
+  it('count money borrowed and paid back, but neither transfers nor a loan replaced by another', () => {
+    const ledger = new Ledger(book(
+      [account('bank', 'BANK'), account('house', 'ASSET'), account('loan', 'LIABILITY'), account('loan2', 'LIABILITY'),
+        account('interest', 'EXPENSE'), account('opening', 'EQUITY'), account('shares', 'STOCK', 'FUND')],
+      [
+        transaction('2026-01-05', 'EUR', ['bank', '-1000'], ['shares', '1000', '10']),
+        transaction('2026-01-06', 'EUR', ['loan', '-5000'], ['house', '6000'], ['bank', '-1000']),
+        transaction('2026-01-07', 'EUR', ['loan', '200'], ['interest', '30'], ['bank', '-230']),
+        transaction('2026-01-08', 'EUR', ['loan', '4800'], ['loan2', '-4800']),
+        transaction('2026-01-09', 'EUR', ['opening', '700'], ['loan2', '-700']),
+      ],
+    ));
+    expect(global(ledger, '2026-01-31', 'month', 1)).toEqual([[5000, -230, 4770, 0]]);
   });
 });

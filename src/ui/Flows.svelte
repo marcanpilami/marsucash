@@ -1,20 +1,24 @@
 <script lang="ts">
-  import type { Granularity } from '../../core/calendar.ts';
-  import { toNumber } from '../../core/fraction.ts';
-  import { formatChange, t } from '../../i18n/index.ts';
-  import Chart from '../../ui/Chart.svelte';
-  import type { Colors } from '../../ui/colors.ts';
-  import { barStyle, netDots, periodFrame, periodName } from '../../ui/period-axis.ts';
-  import { tone } from '../../ui/tone.ts';
-  import type { PeriodFlows } from './flows.ts';
+  import type { Granularity } from '../core/calendar.ts';
+  import { toNumber } from '../core/fraction.ts';
+  import { formatChange, t } from '../i18n/index.ts';
+  import Chart from './Chart.svelte';
+  import type { Colors } from './colors.ts';
+  import { barStyle, netDots, periodFrame, periodName } from './period-axis.ts';
+  import { tone } from './tone.ts';
+  import type { PeriodFlows } from '../reports/treasury/flows.ts';
 
   interface Props {
+    title: string;
+    hint: string;
+    /** Shows the net flow in large. */
+    hero?: boolean;
     flows: readonly PeriodFlows[];
     granularity: Granularity;
-    /** Shared with the graph above. */
+    /** May be shared with another graph. */
     selectedKey: string;
   }
-  let { flows, granularity, selectedKey = $bindable() }: Props = $props();
+  let { title, hint, hero = false, flows, granularity, selectedKey = $bindable() }: Props = $props();
 
   let active = $state<string | null>(null);
   const periods = $derived(flows.map((f) => f.period));
@@ -43,9 +47,15 @@
 </script>
 
 <section class="card">
-  <h2>{t('flows.title')} · {periodName(current.period, granularity)}</h2>
+  {#if hero}
+    <h2 class="soft">{title}</h2>
+    <p class={['hero', tone(current.net)]}>{formatChange(current.net)}</p>
+    <p>{periodName(current.period, granularity)}</p>
+  {:else}
+    <h2>{title} · {periodName(current.period, granularity)}</h2>
+  {/if}
   <Chart
-    label={t('flows.title')} {option} {selected} {active}
+    label={title} {option} {selected} {active}
     onselect={(i) => (selectedKey = periods[i]?.key ?? '')}
     onactive={(id) => (active = id)}
   />
@@ -69,12 +79,12 @@
       </li>
     {/if}
   </ul>
-  <p class="soft hint">{t('flows.hint')}</p>
+  <p class="soft hint">{hint}</p>
 
   <details>
     <summary>{t('chart.table')}</summary>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="scroll" role="region" aria-label={t('flows.title')} tabindex="0">
+    <div class="scroll" role="region" aria-label={title} tabindex="0">
       <table>
         <thead>
           <tr>

@@ -11,6 +11,7 @@ import { readGnucash } from '../src/gnucash/read.ts';
 import { balanceTable, type MissingPrice } from '../src/reports/balances.ts';
 import { SECTIONS, budgetOn, computeBudget, figures } from '../src/reports/budget/compute.ts';
 import { computeOperations } from '../src/reports/operations/compute.ts';
+import { computeGlobalFlows } from '../src/reports/flows/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { computeFlows } from '../src/reports/treasury/flows.ts';
@@ -61,6 +62,10 @@ try {
     for (const f of computeFlows(ledger, ledger.accountsOfType('BANK'), periods)) {
       console.log(f.period.label.padEnd(10) + [f.inflow, f.outflow, f.net, f.other].map(show).join(''));
     }
+
+    title(`Global flows by ${label}`);
+    console.log(`${''.padEnd(10)}${['in', 'out', 'net'].map((h) => h.padStart(15)).join('')}`);
+    for (const f of computeGlobalFlows(ledger, periods).flows) console.log(f.period.label.padEnd(10) + [f.inflow, f.outflow, f.net].map(show).join(''));
 
     const valuation = computeValuation(ledger, periods);
     title(`Valuation by ${label}`);

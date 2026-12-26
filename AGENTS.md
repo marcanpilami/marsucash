@@ -25,6 +25,9 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - Balance sheet laid out as in French accounting: assets, then equity and debts as positive amounts, equal totals.
 - Treasury flows ignore transfers between the accounts shown. Changes of the valuation are by category, so a
   transfer between categories shows on both sides: the user chose this.
+- Two reports on flows, both wanted: in the treasury, money moving in or out of the bank accounts; in "Flux", what
+  enters or leaves everything owned, so transfers and investments do not count. The user wants accounts of type
+  LIABILITY to be outside in this one: loan capital paid back goes out, money borrowed comes in.
 - "Others" groups the smallest items of the period shown. The whole history only decides colors.
 - The report date (now, or the end of an accounting period) is the same control in every report. A report that
   needs something finer, such as the month of the expenses, adds its own control below it.

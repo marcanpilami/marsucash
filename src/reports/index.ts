@@ -3,6 +3,7 @@ import type { Day } from '../core/dates.ts';
 import type { Ledger } from '../core/ledger.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import Budget from './budget/View.svelte';
+import Flows from './flows/View.svelte';
 import type { Kind } from './operations/compute.ts';
 import Operations from './operations/View.svelte';
 import Overview from './overview/View.svelte';
@@ -23,6 +24,7 @@ export const reports: readonly Report[] = [
   { id: 'overview', title: 'report.overview', View: Overview },
   { id: 'treasury', title: 'report.treasury', View: Treasury },
   { id: 'valuation', title: 'report.valuation', View: Valuation },
+  { id: 'flows', title: 'report.flows', View: Flows },
   { id: 'budget', title: 'report.budget', View: Budget },
   { id: 'expenses', title: 'report.expenses', View: Operations, kind: 'expense' },
   { id: 'income', title: 'report.income', View: Operations, kind: 'income' },
