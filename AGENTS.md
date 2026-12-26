@@ -1,0 +1,41 @@
+# Instructions for agents
+
+Read `README.md` first: commands, conventions, how to add a report. Only what it does not say is here.
+
+## Working rules
+
+- Talk to the user in French. Code, comments and documentation are in English, interface texts in French
+  (`src/i18n/fr.ts`), ready for an English version.
+- Commit messages: a single line, no body, no co-author or other trailer.
+- Commit when asked. Never push or publish without explicit agreement.
+- Commit with the GitHub `noreply` address set in the local Git configuration: the repository will be public.
+- Never commit real accounting data or amounts. Tests use fictional data, with expected amounts worked out
+  by hand, not copied from the output.
+- Before a commit, `npm run check`, `npm test` and `npm run build` must pass. Check interface changes in
+  WebKit and Chromium at phone size, in light and dark mode, and look at the screenshots.
+
+## Decisions to keep
+
+- No server, no request to another site (enforced by the Content Security Policy in `vite.config.ts`), and no
+  Microsoft Graph: the user picks the file by hand, which avoids a daily sign-in.
+- Amounts are exact fractions (`src/core/fraction.ts`). Convert to `number` only to display or draw.
+- Valuation uses the latest price known at the end of each period. The user wants this, even when it is
+  mostly the purchase price: no warning about old prices.
+- Never assume calendar years: use `ledger.calendar`. The app may be used for a company later.
+- Balance sheet laid out as in French accounting: assets, then equity and debts as positive amounts, equal totals.
+- Treasury flows ignore transfers between the accounts shown. Changes of the valuation are by category, so a
+  transfer between categories shows on both sides: the user chose this.
+- "Others" groups the smallest items of the period shown. The whole history only decides colors.
+- Phones have no hover: touching a graph updates the legend below it instead of opening a popup.
+
+## Known limits
+
+- Flows treat any transaction with an equity account as an opening balance. A company's capital
+  contributions and dividends would need another rule.
+- Only one file is kept on the device.
+
+## Next
+
+Test on a real iPhone (OneDrive in the file picker, touch), then publish: public GitHub repository, with Pages
+set to deploy from GitHub Actions (`.github/workflows/deploy.yml`, never run yet). Then test offline use, which
+needs HTTPS.

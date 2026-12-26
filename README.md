@@ -20,7 +20,6 @@ Requires Node 24. The GnuCash file must be in XML format (the default), compress
 - Treasury: accounts of type Bank.
 - Real estate: stock accounts whose security has the category (`Type` in the security editor) `IMMOBILIER`.
 - Portfolio cash: an asset account in the same parent as shares is counted with the investments.
-
 - Accounting periods: GnuCash keeps them in the preferences of the computer, not in the file. They are
   deduced from the closing entries, or else from the end of the active budget (or of the budget ending
   last), repeated every year, or else are calendar years. `npm run totals` prints the result.
