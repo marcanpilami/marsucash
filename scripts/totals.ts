@@ -14,6 +14,7 @@ import { computeOperations } from '../src/reports/operations/compute.ts';
 import { computeGlobalFlows } from '../src/reports/flows/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
 import { averagePrice, computePortfolio, unrealizedGain } from '../src/reports/portfolio/compute.ts';
+import { computePerformance, computeYield, dividendsByYear } from '../src/reports/portfolio/performance.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { computeFlows } from '../src/reports/treasury/flows.ts';
 import { CATEGORIES, computeValuation } from '../src/reports/valuation/compute.ts';
@@ -59,6 +60,16 @@ try {
     const average = p.inShares ? averagePrice(p) : undefined;
     const cells = [p.quantity, average, p.value, p.inShares ? unrealizedGain(p) : undefined, p.inShares ? p.realized : undefined];
     console.log(`${cells.map((f, i) => (f ? (i < 2 ? units.format(toNumber(f, 6)).padStart(15) : show(f)) : ''.padStart(15))).join('')}  ${name(p.account)}${p.unrecorded.size > 0 ? ` (sales without a recorded gain: ${[...p.unrecorded].map((m) => m.transaction.date).join(', ')})` : ''}`);
+  }
+  title('Dividends and returns, before fees and taxes');
+  const percent = (x: number | undefined) => (x === undefined ? '-' : `${(x * 100).toFixed(1)} %`);
+  for (const p of [...portfolio.groups.flatMap((g) => g.positions), ...portfolio.closed]) {
+    const performance = computePerformance(p, asOf);
+    if (!performance) continue;
+    const { rate, total } = performance;
+    const { onPrice } = computeYield(p, asOf);
+    console.log(`${show(total)} in all, ${percent(rate?.value)}${rate && !rate.yearly ? ' in less than a year' : ' a year'}, yield ${percent(onPrice && toNumber(onPrice, 6))}  ${name(p.account)}`);
+    for (const { period, total: received } of dividendsByYear(ledger, p, asOf)) console.log(`    ${show(received)}  dividends ${period.label}`);
   }
   missing.push(...portfolio.missing);
 

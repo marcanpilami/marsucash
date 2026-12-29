@@ -33,6 +33,9 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
 - Portfolio: every asset but the bank accounts, one position per account. The average price (PAMP) is in euros and leaves
   out fees, which the user records as expenses. The gain of each sale is computed, whether or not it is in the file,
   and those that are not recorded yet are marked: the user asked for both the mark and the note on fees.
+- Dividends are found by the empty split on the security, never by the description: the user adds it to all of them.
+  Returns are before fees and taxes: internal rate of return, not made yearly under one year. A history follows the shares
+  when they change account.
 - "Others" groups the smallest items of the period shown. The whole history only decides colors.
 - The report date (now, or the end of an accounting period) is the same control in every report. A report that
   needs something finer, such as the month of the expenses, adds its own control below it.

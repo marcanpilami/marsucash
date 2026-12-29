@@ -24,6 +24,7 @@ const wholeFormat = new Intl.NumberFormat(locale, { ...euros, maximumFractionDig
 const wholeChangeFormat = new Intl.NumberFormat(locale, { ...euros, maximumFractionDigits: 0, signDisplay: 'exceptZero' });
 const compactFormat = new Intl.NumberFormat(locale, { ...euros, notation: 'compact', maximumFractionDigits: 1 });
 const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+const rateFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
 const percentChangeFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 /** Shares of funds are often quoted with four decimals. */
 const priceFormat = new Intl.NumberFormat(locale, { ...euros, maximumFractionDigits: 4 });
@@ -37,6 +38,8 @@ export const formatWhole = (amount: Fraction): string => wholeFormat.format(toNu
 export const formatWholeChange = (amount: Fraction): string => wholeChangeFormat.format(toNumber(amount, 0));
 export const formatPercent = (ratio: number): string => percentFormat.format(ratio);
 export const formatPercentChange = (ratio: number): string => percentChangeFormat.format(ratio);
+/** With decimals, for small rates. */
+export const formatRate = (ratio: number): string => rateFormat.format(ratio);
 /** Price of one share. */
 export const formatPrice = (amount: Fraction): string => priceFormat.format(toNumber(amount, 4));
 export const formatQuantity = (quantity: Fraction): string => quantityFormat.format(toNumber(quantity, 6));

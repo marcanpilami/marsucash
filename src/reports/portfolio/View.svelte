@@ -58,7 +58,7 @@
 {/snippet}
 
 {#if detail}
-  <Detail {ledger} position={detail} onback={back} />
+  <Detail {ledger} position={detail} {asOf} onback={back} />
 {:else if all.length === 0}
   <p class="card">{t('portfolio.none')}</p>
 {:else}
