@@ -30,6 +30,9 @@ Read `README.md` first: commands, conventions, how to add a report. Only what it
   LIABILITY to be outside in this one: loan capital paid back goes out, money borrowed comes in.
   Realized gains and losses are left out by their structure (a split of zero shares with the opposite value), never
   by a list of accounts.
+- Portfolio: every asset but the bank accounts, one position per account. The average price (PAMP) is in euros and leaves
+  out fees, which the user records as expenses. The gain of each sale is computed, whether or not it is in the file,
+  and those that are not recorded yet are marked: the user asked for both the mark and the note on fees.
 - "Others" groups the smallest items of the period shown. The whole history only decides colors.
 - The report date (now, or the end of an accounting period) is the same control in every report. A report that
   needs something finer, such as the month of the expenses, adds its own control below it.

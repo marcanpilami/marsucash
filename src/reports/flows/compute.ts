@@ -1,9 +1,10 @@
 import type { Period } from '../../core/calendar.ts';
 import type { Fraction } from '../../core/fraction.ts';
-import { ZERO, add, compare, isZero, neg, sub } from '../../core/fraction.ts';
+import { ZERO, add, neg, sub } from '../../core/fraction.ts';
 import type { Ledger } from '../../core/ledger.ts';
 import type { Split } from '../../gnucash/model.ts';
 import type { MissingPrice } from '../balances.ts';
+import { findGains } from '../gains.ts';
 import { computeOperations, toBase, totalsByPeriod } from '../operations/compute.ts';
 import type { PeriodFlows } from '../treasury/flows.ts';
 
@@ -16,7 +17,7 @@ import type { PeriodFlows } from '../treasury/flows.ts';
 export function computeGlobalFlows(ledger: Ledger, periods: readonly Period[]): { flows: PeriodFlows[]; missing: MissingPrice[] } {
   const all = { ...periods.at(-1)!, start: periods[0]!.start };
   const [income, expenses] = (['income', 'expense'] as const).map((kind) => computeOperations(ledger, kind, all));
-  const gains = findGains(ledger);
+  const gains = findGains(ledger).results;
   const isFlow = ({ split }: { split: Split }) => !gains.has(split);
   const debts = computeDebtFlows(ledger, periods);
   const inflows = totalsByPeriod(income!.groups, periods, isFlow);
@@ -29,26 +30,6 @@ export function computeGlobalFlows(ledger: Ledger, periods: readonly Period[]): 
     }),
     missing: [...income!.missing, ...expenses!.missing, ...debts.missing],
   };
-}
-
-/**
- * Income and expense splits that record the gain or loss of a sale. GnuCash balances them with a split of the
- * opposite value on the security itself, for zero shares: the cost changes, but no money moves. Taxes and fees
- * of the same transaction have no such counterpart, so they stay flows.
- */
-function findGains(ledger: Ledger): Set<Split> {
-  const idsOf = (...types: Parameters<Ledger['accountsOfType']>) => new Set(ledger.accountsOfType(...types).map((a) => a.id));
-  const securities = idsOf('STOCK', 'MUTUAL');
-  const results = idsOf('INCOME', 'EXPENSE');
-  const gains = new Set<Split>();
-  for (const { splits } of ledger.book.transactions) {
-    for (const cost of splits) {
-      if (!securities.has(cost.accountId) || !isZero(cost.quantity) || isZero(cost.value)) continue;
-      const gain = splits.find((s) => results.has(s.accountId) && !gains.has(s) && compare(s.value, neg(cost.value)) === 0);
-      if (gain) gains.add(gain);
-    }
-  }
-  return gains;
 }
 
 /** Capital borrowed and paid back. Each transaction counts for its overall effect, so replacing a loan by another is not a flow. */

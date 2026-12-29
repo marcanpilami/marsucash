@@ -7,6 +7,7 @@ import Flows from './flows/View.svelte';
 import type { Kind } from './operations/compute.ts';
 import Operations from './operations/View.svelte';
 import Overview from './overview/View.svelte';
+import Portfolio from './portfolio/View.svelte';
 import Treasury from './treasury/View.svelte';
 import Valuation from './valuation/View.svelte';
 
@@ -24,6 +25,7 @@ export const reports: readonly Report[] = [
   { id: 'overview', title: 'report.overview', View: Overview },
   { id: 'treasury', title: 'report.treasury', View: Treasury },
   { id: 'valuation', title: 'report.valuation', View: Valuation },
+  { id: 'portfolio', title: 'report.portfolio', View: Portfolio },
   { id: 'flows', title: 'report.flows', View: Flows },
   { id: 'budget', title: 'report.budget', View: Budget },
   { id: 'expenses', title: 'report.expenses', View: Operations, kind: 'expense' },

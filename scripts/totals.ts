@@ -13,6 +13,7 @@ import { SECTIONS, budgetOn, computeBudget, figures } from '../src/reports/budge
 import { computeOperations } from '../src/reports/operations/compute.ts';
 import { computeGlobalFlows } from '../src/reports/flows/compute.ts';
 import { computeOverview } from '../src/reports/overview/compute.ts';
+import { averagePrice, computePortfolio, unrealizedGain } from '../src/reports/portfolio/compute.ts';
 import { computeTreasury } from '../src/reports/treasury/compute.ts';
 import { computeFlows } from '../src/reports/treasury/flows.ts';
 import { CATEGORIES, computeValuation } from '../src/reports/valuation/compute.ts';
@@ -51,6 +52,15 @@ try {
     const unit = account.commodity?.split('::')[1] ?? '';
     console.log(`${units.format(toNumber(balances[0]!, 6)).padStart(15)} ${unit.padEnd(12)} ${show(values[0]!)}  ${account.type.padEnd(10)} ${name(account)}`);
   }
+
+  title('Portfolio (shares, average price, value, unrealized gain, realized gain)');
+  const portfolio = computePortfolio(ledger, asOf);
+  for (const p of [...portfolio.groups.flatMap((g) => g.positions), ...portfolio.closed]) {
+    const average = p.inShares ? averagePrice(p) : undefined;
+    const cells = [p.quantity, average, p.value, p.inShares ? unrealizedGain(p) : undefined, p.inShares ? p.realized : undefined];
+    console.log(`${cells.map((f, i) => (f ? (i < 2 ? units.format(toNumber(f, 6)).padStart(15) : show(f)) : ''.padStart(15))).join('')}  ${name(p.account)}${p.unrecorded.size > 0 ? ` (sales without a recorded gain: ${[...p.unrecorded].map((m) => m.transaction.date).join(', ')})` : ''}`);
+  }
+  missing.push(...portfolio.missing);
 
   for (const [label, periods] of [['month', calendar.lastPeriods(asOf, 'month', 13)], ['year', calendar.allPeriods(asOf, 'year')]] as const) {
     const treasury = computeTreasury(ledger, periods);

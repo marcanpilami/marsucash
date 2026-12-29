@@ -23,6 +23,10 @@ Requires Node 24. The GnuCash file must be in XML format (the default), compress
 - Treasury: accounts of type Bank.
 - Real estate: stock accounts whose security has the category (`Type` in the security editor) `IMMOBILIER`.
 - Portfolio cash: an asset account in the same parent as shares is counted with the investments.
+- Average purchase price: shares moved between two accounts in one transaction keep their cost. More shares for
+  no money are free shares or a split; fewer for no money are a reverse split.
+- Gain of a sale: a split of zero shares, balanced by an income or expense split of exactly the opposite value. It
+  changes neither the average price nor the global flows. Any other split of zero shares changes the purchase cost.
 - Accounting periods: GnuCash keeps them in the preferences of the computer, not in the file. They are
   deduced from the closing entries, or else from the end of the active budget (or of the budget ending
   last), repeated every year, or else are calendar years. `npm run totals` prints the result.
